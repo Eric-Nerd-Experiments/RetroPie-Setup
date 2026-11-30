@@ -166,26 +166,28 @@ function get_os_version() {
 
 }
 
-#function get_retropie_depends() {
-#    local depends=(git gpg subversion dialog curl gcc g++ build-essential unzip xmlstarlet python3-pyudev ca-certificates dirmngr)
-    # on RaspiOS, install an extra package for X11 support on Pi5
-#    if isPlatform "rpi5" && [[ "$__os_id" == "Raspbian" ]]; then
-        depends+=(gldriver-test)
-#    fi
+function get_retropie_depends() {
+ local depends=(
+        'base-devel'
+        'ca-certificates'
+        'curl'
+        'dialog'
+        'git'
+        'gnupg'
+        'linuxconsole'
+        'perl-rename'
+        'python'
+        'unzip'
+        'xmlstarlet'
+)
+    [[ -n "${DISTCC_HOSTS}" ]] && depends+=('distcc')
 
-#    [[ -n "$DISTCC_HOSTS" ]] && depends+=(distcc)
+    [[ "${__use_ccache}" -eq 1 ]] && depends+=('ccache')
 
-#    [[ "$__use_ccache" -eq 1 ]] && depends+=(ccache)
-
-#    if ! getDepends "${depends[@]}"; then
-#        fatalError "Unable to install packages required by $0 - ${md_ret_errors[@]}"
-#    fi
-
-    # make sure we don't have xserver-xorg-legacy installed as it breaks launching x11 apps from ES
-#    if ! isPlatform "x11" && hasPackage "xserver-xorg-legacy"; then
-#        aptRemove xserver-xorg-legacy
-#    fi
-#}
+    if ! getDepends "${depends[@]}"; then
+        fatalError "Unable To Install Packages Required By: ${0} - ${md_ret_errors[*]}"
+    fi
+}
 
 
 }
