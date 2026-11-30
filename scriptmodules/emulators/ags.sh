@@ -15,10 +15,24 @@ rp_module_help="ROM Extension: .exe\n\nCopy your Adventure Game Studio roms to $
 rp_module_licence="OTHER https://raw.githubusercontent.com/adventuregamestudio/ags/master/License.txt"
 rp_module_repo="git https://github.com/adventuregamestudio/ags.git release-3.6.0"
 rp_module_section="opt"
-rp_module_flags="!mali"
+rp_module_flags=""
 
 function depends_ags() {
-    getDepends libsdl2-dev cmake pkg-config libaldmb1-dev libfreetype6-dev libtheora-dev libvorbis-dev libogg-dev liballegro4-dev
+    local depends=(
+        'clang'
+        'cmake'
+        'doxygen'
+        'freetype2'
+        'libogg'
+        'libtheora'
+        'libvorbis'
+        'libxxf86vm'
+        'lld'
+        'ninja'
+        'sdl2_mixer'
+        'sdl2'
+    )
+    getDepends "${depends[@]}"
 }
 
 function sources_ags() {
@@ -26,17 +40,27 @@ function sources_ags() {
 }
 
 function build_ags() {
-    cmake -DCMAKE_INSTALL_PREFIX="$md_inst" \
-        -DAGS_USE_LOCAL_ALL_LIBRARIES=ON \
-        -DAGS_USE_LOCAL_SDL2_SOUND=OFF \
-        -DCMAKE_BUILD_TYPE=Release
-    make -C Engine clean
-    make -C Engine
+    cmake . \
+        -B"build" \
+        -G"Ninja" \
+        -DCMAKE_BUILD_RPATH_USE_ORIGIN="ON" \
+        -DCMAKE_BUILD_TYPE="Release" \
+        -DCMAKE_INSTALL_PREFIX="$md_inst" \
+        -DCMAKE_C_COMPILER="clang" \
+        -DCMAKE_CXX_COMPILER="clang++" \
+        -DCMAKE_EXE_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -DCMAKE_MODULE_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -DCMAKE_SHARED_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -DAGS_USE_LOCAL_ALL_LIBRARIES="ON" \
+        -DAGS_USE_LOCAL_SDL2_SOUND="OFF" \
+        -Wno-dev
+    ninja -C build clean
+    ninja -C build
     md_ret_require="$md_build/ags"
 }
 
 function install_ags() {
-    make -C Engine install
+    ninja -C build install/strip
     # install Eawpatches GUS patch set (see: http://liballeg.org/digmid.html)
     download "http://www.eglebbk.dds.nl/program/download/digmid.dat" - | bzcat >"$md_inst/bin/patches.dat"
 }

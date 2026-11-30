@@ -15,37 +15,43 @@ rp_module_help="To get the games running on the Raspberry Pi/Odroid, make sure t
 rp_module_licence="GPL3 https://raw.githubusercontent.com/Aleph-One-Marathon/alephone/master/COPYING"
 rp_module_repo="git https://github.com/Aleph-One-Marathon/alephone.git :_get_branch_alephone"
 rp_module_section="opt"
-rp_module_flags="!mali"
-
-function _get_version_alephone() {
-    local version="20250829"
-    # newer versions need libboost 1.69.0+
-    if [[ "$__os_debian_ver" -lt 11 ]]; then
-        version="20250302"
-    fi
-    echo "$version"
-}
+rp_module_flags=""
 
 function _get_branch_alephone() {
-    echo "release-$(_get_version_alephone)"
+    download "https://api.github.com/repos/Aleph-One-Marathon/alephone/releases/latest" - | grep -m 1 tag_name | cut -d\" -f4
 }
 
 function depends_alephone() {
-    local depends=(libboost-all-dev libspeexdsp-dev libzzip-dev libavcodec-dev libavformat-dev libavutil-dev libswscale-dev autoconf automake libboost-system-dev libcurl4-openssl-dev autoconf-archive libopenal-dev libsndfile1-dev libsdl2-dev libsdl2-net-dev libsdl2-image-dev libsdl2-ttf-dev libglu1-mesa-dev libgl1-mesa-dev libasio-dev) 
+    local depends=(
+        'autoconf-archive'
+        'boost-libs'
+        'boost'
+        'curl'
+        'ffmpeg4.4'
+        'glu'
+        'libmad'
+        'libpng'
+        'libsndfile'
+        'libvorbis'
+        'miniupnpc'
+        'sdl2_image'
+        'sdl2_net'
+        'sdl2_ttf'
+        'sdl2'
+        'speex'
+        'zziplib'
+    )
     getDepends "${depends[@]}"
 }
 
 function sources_alephone() {
     gitPullOrClone
+
 }
 
 function build_alephone() {
-    params=(--prefix="$md_inst")
-    isPlatform "arm" && params+=(--with-boost-libdir=/usr/lib/arm-linux-gnueabihf)
-
     autoreconf -iv
-
-    ./configure "${params[@]}"
+    ./configure
     make clean
     make
     md_ret_require="$md_build/Source_Files/alephone"
@@ -55,9 +61,12 @@ function install_alephone() {
     make install
 }
 
-function game_data_alephone() {
-    local version="$(_get_version_alephone)"
-    local release_url="https://github.com/Aleph-One-Marathon/alephone/releases/download/release-$version"
+function _game_data_alephone() {
+    local version
+    local release_url
+
+    version="$(_get_branch_alephone)"
+    release_url="https://github.com/Aleph-One-Marathon/alephone/releases/download/$version"
 
     if [[ ! -f "$romdir/ports/$md_id/Marathon/Shapes.shps" ]]; then
         downloadAndExtract "$release_url/Marathon-$version-Data.zip" "$romdir/ports/$md_id"

@@ -18,20 +18,42 @@ rp_module_section="exp"
 rp_module_flags="sdl2"
 
 function depends_quasi88() {
-    getDepends cmake libsdl2-dev libfmt-dev libspdlog-dev
+    local depends=(
+        'clang'
+        'cmake'
+        'lld'
+        'ninja'
+        'sdl2'
+    )
+    getDepends "${depends[@]}"
 }
+
 
 function sources_quasi88() {
     gitPullOrClone
-    applyPatch "$md_data/01_cmake.diff"
+
 }
 
 function build_quasi88() {
-    rm -fr build
-    mkdir -p build && pushd build
-    cmake -DROMDIR="$biosdir/pc88" -DDISKDIR="$romdir/pc88" -DTAPEDIR="$romdir/pc88" ..
-    make
-    popd
+    cmake . \
+        -B"build" \
+        -G"Ninja" \
+        -DCMAKE_BUILD_RPATH_USE_ORIGIN="ON" \
+        -DCMAKE_BUILD_TYPE="Release" \
+        -DCMAKE_INSTALL_PREFIX="$md_inst" \
+        -DCMAKE_C_COMPILER="clang" \
+        -DCMAKE_CXX_COMPILER="clang++" \
+        -DCMAKE_EXE_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -DCMAKE_MODULE_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -DCMAKE_SHARED_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -DDISKDIR="$romdir/pc88" \
+        -DENABLE_JOYSTICK="SDL" \
+        -DROMDIR="$biosdir/pc88" \
+        -DTAPEDIR="$romdir/pc88" \
+        -Wno-dev
+    ninja -C build clean
+    ninja -C build
+    md_ret_require="$md_build/build/quasi88.sdl"
 }
 
 function install_quasi88() {
@@ -41,6 +63,8 @@ function install_quasi88() {
         "LICENSE.txt"
         "README.md"
         "ChangeLog.md"
+		"keyconf.rc"
+        'quasi88.rc"
     )
 }
 

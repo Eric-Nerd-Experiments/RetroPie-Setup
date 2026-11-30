@@ -14,11 +14,14 @@ rp_module_desc="PlayStation emulator - Mednafen PSX Port for libretro"
 rp_module_help="ROM Extensions: .bin .cue .cbn .img .iso .m3u .mdf .pbp .toc .z .znx\n\nCopy your PlayStation roms to $romdir/psx\n\nCopy the required BIOS files\n\nscph5500.bin and\nscph5501.bin and\nscph5502.bin to\n\n$biosdir"
 rp_module_licence="GPL2 https://raw.githubusercontent.com/libretro/beetle-psx-libretro/master/COPYING"
 rp_module_repo="git https://github.com/libretro/beetle-psx-libretro.git master"
-rp_module_section="opt x86=main"
-rp_module_flags="!arm"
+rp_module_section="main"
+rp_module_flags=""
 
-function depends_lr-beetle-psx() {
-    local depends=(libvulkan-dev libgl1-mesa-dev)
+function depends_lr-beetle-psx-hw() {
+    local depends=(
+        'mesa'
+        'vulkan-icd-loader'
+    )
     getDepends "${depends[@]}"
 }
 

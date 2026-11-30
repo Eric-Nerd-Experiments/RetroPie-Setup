@@ -75,28 +75,6 @@ function depends_setup() {
         exec "$scriptdir/retropie_packages.sh" setup post_update gui_setup
     fi
 
-    if  [[ "$__os_debian_ver" -le 10 ]] && isPlatform "rpi" && isPlatform "mesa" && ! isPlatform "rpi4"; then
-        printMsgs "dialog" "WARNING: You have the experimental desktop GL driver enabled. This is NOT supported by RetroPie, and Emulation Station as well as emulators may fail to launch.\n\nPlease disable the experimental desktop GL driver from the raspi-config 'Advanced Options' menu."
-    fi
-
-    if [[ "$__os_debian_ver" -eq 8 ]]; then
-        printMsgs "dialog" "Raspbian/Debian Jessie and versions of Ubuntu below 18.04 are no longer supported.\n\nPlease install RetroPie from a fresh image (or if running Ubuntu, upgrade your OS)."
-    fi
-
-    if [[ "$__os_debian_ver" -eq 9 ]] && [[ "$__os_id" == "Raspbian" ]]; then
-        printMsgs "dialog" "Your version of RetroPie which is based on Raspbian Stretch is no longer supported.\n\nWe recommend you install the latest RetroPie image.\n\nPre-built binaries are now disabled for your system. You can still update packages from source, but due to the age of Raspbian Stretch we can't guarantee all software included will work."
-    fi
-
-    # make sure user has the correct group permissions
-    if ! isPlatform "x11"; then
-        local group
-        for group in input video; do
-            if ! hasFlag "$(groups $__user)" "$group"; then
-                dialog --yesno "Your user '$__user' is not a member of the system group '$group'.\n\nThis is needed for RetroPie to function correctly. May I add '$__user' to group '$group'?\n\nYou will need to restart for these changes to take effect." 22 76 2>&1 >/dev/tty && usermod -a -G "$group" "$__user"
-            fi
-        done
-    fi
-
     # set a global __setup to 1 which is used to adjust package function behaviour if called from the setup gui
     __setup=1
 
@@ -587,12 +565,7 @@ function update_packages_gui_setup() {
     {
         rps_logStart
         if [[ "$update_os" -eq 1 ]]; then
-            if rp_isEnabled "raspbiantools"; then
-                rp_callModule raspbiantools apt_upgrade
-            else
-                aptUpdate
-                apt-get -y dist-upgrade
-            fi
+            pacmanUpdate
         fi
         update_packages_setup
         rps_logEnd

@@ -18,7 +18,13 @@ rp_module_section="opt"
 rp_module_flags="sdl1 !mali"
 
 function depends_linapple() {
-    getDepends libzip-dev libsdl1.2-dev libsdl-image1.2-dev libcurl4-openssl-dev
+    local depends=(
+        'curl'
+        'libzip'
+        'sdl_image'
+        'sdl12-compat'
+    )
+    getDepends "${depends[@]}"
 }
 
 function sources_linapple() {
@@ -59,8 +65,7 @@ function configure_linapple() {
         copyDefaultConfig "$file" "$md_conf_root/apple2/$file"
     done
 
-    isPlatform "dispmanx" && setBackend "$md_id" "dispmanx"
-    ! isPlatform "dispmanx" && isPlatform "kms" && setBackend "$md_id" "sdl12-compat"
+    isPlatform "kms" && setBackend "$md_id" "sdl12-compat"
 
     mkUserDir "$md_conf_root/apple2"
     moveConfigDir "$home/.linapple" "$md_conf_root/apple2"

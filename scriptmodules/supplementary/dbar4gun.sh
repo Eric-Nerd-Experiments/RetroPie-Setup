@@ -18,7 +18,13 @@ rp_module_section="driver"
 rp_module_flags="!:\$__os_debian_ver:-lt:13"
 
 function depends_dbar4gun() {
-    getDepends python3 python3-dev python3-setuptools python3-virtualenv python3-pygame
+    local depends=(
+        'python-pygame'
+        'python-setuptools'
+        'python-virtualenv'
+        'python'
+    )
+    getDepends "${depends[@]}"
 }
 
 function sources_dbar4gun() {
@@ -26,9 +32,9 @@ function sources_dbar4gun() {
 }
 
 function install_dbar4gun() {
-    python3 -m venv "$md_inst"
+    python -m venv "$md_inst"
     source "$md_inst/bin/activate"
-    pip3 install .
+    pip install .
     deactivate
     md_ret_require="$md_inst/bin/dbar4gun"
 }

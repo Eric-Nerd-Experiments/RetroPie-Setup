@@ -19,16 +19,22 @@ function _update_hook_joy2key() {
 }
 
 function depends_joy2key() {
-    local depends=(python3-urwid python3-uinput)
-    # 'python3-sdl2' might not be available
-    # it's packaged in Debian starting with version 11 (Bullseye)
-    local p_ver
-    p_ver="$(apt-cache madison python3-sdl2 | cut -d" " -f3 | head -n1)"
-    if [[ -n "$p_ver" ]]; then
-        depends+=(python3-sdl2)
-    fi
-
+    local depends=(
+        'python-pysdl2'
+        'python-uinput'
+        'python-urwid'
+    )
     getDepends "${depends[@]}"
+
+#    local aurdepends=('python-pysdl2-arpie' 'python-uinput-arpie')
+#    local pkg
+#    for pkg in "${aurdepends[@]}"; do
+#        if hasPackage "${pkg}"; then
+#            return
+#        else
+#            pacmanPKGBuild "${pkg}"
+#        fi
+#    done
 }
 
 function install_bin_joy2key() {
@@ -36,7 +42,7 @@ function install_bin_joy2key() {
     for file in "joy2key.py" "joy2key_sdl.py" "osk.py"; do
         cp "$md_data/$file" "$md_inst/"
         chmod +x "$md_inst/$file"
-        python3 -m compileall "$md_inst/$file"
+        python -m compileall "$md_inst/$file"
     done
 
     local wrapper="$md_inst/joy2key"

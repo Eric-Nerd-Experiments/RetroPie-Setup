@@ -14,11 +14,19 @@ rp_module_desc="Multiplatform Sega Dreamcast, Naomi, Naomi 2 and Atomiswave emul
 rp_module_help="Dreamcast ROM Extensions: .cdi .gdi .chd .m3u, Naomi/Atomiswave ROM Extension: .zip\n\nCopy your Dreamcast/Naomi roms to $romdir/dreamcast\n\nCopy the required Dreamcast BIOS files dc_boot.bin and dc_flash.bin to $biosdir/dc\n\nCopy the required Naomi/Atomiswave BIOS files naomi.zip/naomigd.zip and awbios.zip to $biosdir/dc"
 rp_module_licence="GPL2 https://raw.githubusercontent.com/flyinghead/flycast/master/LICENSE"
 rp_module_repo="git https://github.com/flyinghead/flycast.git master"
-rp_module_section="exp"
-rp_module_flags="!armv6 !videocore !:\$__gcc_version:-lt:9"
+rp_module_section="main"
+rp_module_flags=""
 
-function depends_lr-flycast-dev() {
-    local depends=(zlib1g-dev libgl-dev cmake)
+function depends_lr-flycast() {
+    local depends=(
+        'clang'
+        'cmake'
+        'libgl'
+        'libzip'
+        'lld'
+        'ninja'
+        'zlib'
+    )
     getDepends "${depends[@]}"
 }
 
@@ -28,14 +36,7 @@ function sources_lr-flycast-dev() {
 
 function build_lr-flycast-dev() {
     local params=("-DLIBRETRO=ON -DWITH_SYSTEM_ZLIB=ON -DCMAKE_BUILD_TYPE=Release")
-
-    if isPlatform "gles3"; then
-            params+=("-DUSE_GLES=ON")
-    elif isPlatform "gles"; then
-            params+=("-DUSE_GLES2=ON")
-    fi
-    isPlatform "vulkan" && params+=("-DUSE_VULKAN=ON") || params+=("-DUSE_VULKAN=OFF")
-
+     isPlatform "vulkan" && params+=("-DUSE_VULKAN=ON")
     rm -fr build && mkdir build
     cd build
     cmake "${params[@]}" ..
@@ -55,7 +56,7 @@ function install_lr-flycast-dev() {
 function configure_lr-flycast-dev() {
     local sys
     local def
-    for sys in "arcade" "dreamcast"; do
+    for sys in "atomiswave" "naomi" "dreamcast"; do
         def=0
         isPlatform "kms" && [[ "$sys" == "dreamcast" ]] && def=1
         # segfaults on the rpi without redirecting stdin from </dev/null
@@ -65,7 +66,7 @@ function configure_lr-flycast-dev() {
 
     [[ "$md_mode" == "remove" ]] && return
 
-    for sys in "arcade" "dreamcast"; do
+    for sys in "atomiswave" "naomi" "dreamcast"; do
         mkRomDir "$sys"
         defaultRAConfig "$sys"
     done

@@ -28,10 +28,6 @@ function sources_jzintv() {
     mv jzintv-[0-9]* jzintv
     cd jzintv/src
 
-    if isPlatform "rpi" ; then
-        applyPatch "$md_data/01_rpi_hide_cursor_sdl2.patch"
-        applyPatch "$md_data/01_rpi_pillar_boxing_black_background_sdl2.patch"
-    fi
     applyPatch "$md_data/02_Makefile_multiarch_pkg_config.patch"
 
     # Add source release date information to build
@@ -49,14 +45,9 @@ function sources_jzintv() {
 function build_jzintv() {
     mkdir -p jzintv/bin
     cd jzintv/src
-
-    local extra
-    if isPlatform "rpi" ; then
-        extra='EXTRA=-DPLAT_LINUX_RPI'
-    fi
-
+    
     make clean
-    make $extra
+    make
 
     md_ret_require="$md_build/jzintv/bin/jzintv"
 }

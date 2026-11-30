@@ -12,26 +12,26 @@
 rp_module_id="retroarch"
 rp_module_desc="RetroArch - frontend to the libretro emulator cores - required by all lr-* emulators"
 rp_module_licence="GPL3 https://raw.githubusercontent.com/libretro/RetroArch/master/COPYING"
-rp_module_repo="git https://github.com/retropie/RetroArch.git retropie-v1.19.0"
+rp_module_repo="git https://github.com/libretro/RetroArch.git"
 rp_module_section="core"
 
-function depends_retroarch() {
-    local depends=(libudev-dev libxkbcommon-dev libsdl2-dev libasound2-dev libusb-1.0-0-dev)
-    isPlatform "dispmanx" && depends+=(libraspberrypi-dev)
-    isPlatform "gles" && ! isPlatform "vero4k" && depends+=(libgles2-mesa-dev)
-    isPlatform "mesa" && depends+=(libx11-xcb-dev)
-    isPlatform "mali" && depends+=(mali-fbdev)
-    isPlatform "x11" && depends+=(libx11-xcb-dev libpulse-dev)
-    isPlatform "vulkan" && depends+=(libvulkan-dev mesa-vulkan-drivers)
-    isPlatform "vero4k" && depends+=(vero3-userland-dev-osmc zlib1g-dev libfreetype6-dev)
-    isPlatform "kms" && depends+=(libgbm-dev)
+# function depends_retroarch() {
+    # local depends=(libudev-dev libxkbcommon-dev libsdl2-dev libasound2-dev libusb-1.0-0-dev)
+    # isPlatform "dispmanx" && depends+=(libraspberrypi-dev)
+    # isPlatform "gles" && ! isPlatform "vero4k" && depends+=(libgles2-mesa-dev)
+    # isPlatform "mesa" && depends+=(libx11-xcb-dev)
+    # isPlatform "mali" && depends+=(mali-fbdev)
+    # isPlatform "x11" && depends+=(libx11-xcb-dev libpulse-dev)
+    # isPlatform "vulkan" && depends+=(libvulkan-dev mesa-vulkan-drivers)
+    # isPlatform "vero4k" && depends+=(vero3-userland-dev-osmc zlib1g-dev libfreetype6-dev)
+    # isPlatform "kms" && depends+=(libgbm-dev)
 
-    if [[ "$__os_debian_ver" -ge 9 ]]; then
-        depends+=(libavcodec-dev libavformat-dev libavdevice-dev)
-    fi
+    # if [[ "$__os_debian_ver" -ge 9 ]]; then
+        # depends+=(libavcodec-dev libavformat-dev libavdevice-dev)
+    # fi
 
-    getDepends "${depends[@]}"
-}
+    # getDepends "${depends[@]}"
+# }
 
 function sources_retroarch() {
     gitPullOrClone
@@ -43,26 +43,9 @@ function build_retroarch() {
         params+=(--disable-pulse)
         ! isPlatform "mesa" && params+=(--disable-x11)
     fi
-    if [[ "$__os_debian_ver" -lt 9 ]]; then
-        params+=(--disable-ffmpeg)
-    fi
-    isPlatform "gles" && params+=(--enable-opengles)
-    if isPlatform "gles3"; then
-        params+=(--enable-opengles3)
-        isPlatform "gles31" && params+=(--enable-opengles3_1)
-        isPlatform "gles32" && params+=(--enable-opengles3_2)
-    fi
-    isPlatform "videocore" && params+=(--disable-crtswitchres)
-    isPlatform "rpi" && isPlatform "mesa" && params+=(--disable-videocore)
-    # Temporarily block dispmanx support for fkms until upstream support is fixed
-    isPlatform "dispmanx" && ! isPlatform "kms" && params+=(--enable-dispmanx --disable-opengl1)
-    isPlatform "mali" && params+=(--enable-mali_fbdev)
     isPlatform "kms" && params+=(--enable-kms --enable-egl)
-    isPlatform "arm" && params+=(--enable-floathard)
-    isPlatform "neon" && params+=(--enable-neon)
-    isPlatform "vulkan" && params+=(--enable-vulkan) || params+=(--disable-vulkan)
+     isPlatform "vulkan" && params+=(--enable-vulkan) || params+=(--disable-vulkan)
     ! isPlatform "x11" && params+=(--disable-wayland)
-    isPlatform "vero4k" && params+=(--enable-mali_fbdev --with-opengles_libs='-L/opt/vero3/lib')
     ./configure --prefix="$md_inst" "${params[@]}"
     make clean
     make
@@ -187,13 +170,7 @@ function configure_retroarch() {
     isPlatform "x11" && iniSet "video_fullscreen" "true"
     isPlatform "mesa" && iniSet "video_fullscreen" "true"
 
-    # set default render resolution to 640x480 for rpi1
-    if isPlatform "videocore" && isPlatform "rpi1"; then
-        iniSet "video_fullscreen_x" "640"
-        iniSet "video_fullscreen_y" "480"
-    fi
-
-    # enable hotkey ("select" button)
+     # enable hotkey ("select" button)
     iniSet "input_enable_hotkey" "nul"
     iniSet "input_exit_emulator" "escape"
 

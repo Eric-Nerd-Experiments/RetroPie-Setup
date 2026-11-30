@@ -13,24 +13,26 @@ rp_module_id="openmsx"
 rp_module_desc="MSX emulator OpenMSX"
 rp_module_help="ROM Extensions: .cas .rom .mx1 .mx2 .col .dsk .zip\n\nCopy your MSX/MSX2 games to $romdir/msx\nCopy the BIOS files to $biosdir/openmsx"
 rp_module_licence="GPL2 https://raw.githubusercontent.com/openMSX/openMSX/master/doc/GPL.txt"
-rp_module_repo="git https://github.com/openMSX/openMSX.git RELEASE_19_1 :_get_commit_openmsx"
+rp_module_repo="git https://github.com/openMSX/openMSX.git"
 rp_module_section="opt"
 rp_module_flags=""
 
-function _get_commit_openmsx() {
-    local commit
-    # latest code requires a C++ compiler with C++23 support (Debian Bullseye)
-    [[ "$__gcc_version" -lt 9 ]] && commit="127e2826"
-    # use a commit after release 17 for older GCC versions (gcc 8.x, Debian Buster)
-    [[ "$__gcc_version" -lt 8 ]] && commit="c8d90e70"
-    # for GCC before 7, build from an earlier commit, before C++17 support was added
-    [[ "$__gcc_version" -lt 7 ]] && commit="5ee25b62"
-    echo "$commit"
 }
 
 function depends_openmsx() {
-    local depends=(libsdl2-dev libsdl2-ttf-dev libao-dev libogg-dev libtheora-dev libxml2-dev libvorbis-dev tcl-dev libasound2-dev libfreetype6-dev)
-    isPlatform "x11" && depends+=(libglew-dev)
+    local depends=(
+        'alsa-lib'
+        'libogg'
+        'libpng'
+        'libtheora'
+        'libvorbis'
+        'python'
+        'sdl2_ttf'
+        'sdl2'
+        'tcl'
+        'zlib'
+    )
+    isPlatform "x11" && depends+=('glew')
 
     getDepends "${depends[@]}"
 }
@@ -101,16 +103,6 @@ function _default_settings_openmsx() {
     <setting id="fullscreen">true</setting>
     <setting id="save_settings_on_exit">false</setting>
 _EOF_
-
-    if isPlatform "armv6" ; then
-       IFS= read -r -d '' body <<_EOF_
-    <setting id="scale_factor">1</setting>
-    <setting id="horizontal_stretch">320</setting>
-    <setting id="resampler">fast</setting>
-    <setting id="scanline">0</setting>
-    <setting id="maxframeskip">5</setting>
-_EOF_
-    fi
 
     ! isPlatform "x86" && conf_reverse="    <setting id=\"auto_enable_reverse\">off</setting>\n"
     echo -e "${header}${body}${conf_reverse}  </settings>\n</settings>"

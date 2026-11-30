@@ -20,10 +20,6 @@ function sources_lr-opera() {
     gitPullOrClone
 }
 
-function _update_hook_lr-opera() {
-     renameModule "lr-4do" "lr-opera"
-}
-
 function build_lr-opera() {
     make clean
     make

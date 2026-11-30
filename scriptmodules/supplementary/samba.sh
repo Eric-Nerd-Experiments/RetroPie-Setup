@@ -14,7 +14,11 @@ rp_module_desc="Configure Samba ROM Shares"
 rp_module_section="config"
 
 function depends_samba() {
-    DEBIAN_FRONTEND=noninteractive getDepends samba
+    local depends=(
+        'samba'
+        'wsdd'
+    )
+    getDepends "${depends[@]}"
 }
 
 function remove_share_samba() {
@@ -50,12 +54,6 @@ function install_shares_samba() {
     add_share_samba "bios" "$home/RetroPie/BIOS"
     add_share_samba "configs" "$configdir"
     add_share_samba "splashscreens" "$datadir/splashscreens"
-
-    # Add `wsdd` so that RetroPie is easily discovered by Windows clients
-    # Only available on Debian 12/Ubuntu 22.04 and later
-    if apt-cache -qq madison wsdd; then
-        aptInstall wsdd
-    fi
     restart_samba
 }
 

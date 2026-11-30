@@ -58,12 +58,7 @@ function enable_autostart() {
     if isPlatform "x11"; then
         mkUserDir "$home/.config/autostart"
         ln -sf "/usr/local/share/applications/retropie.desktop" "$home/.config/autostart/"
-    else
-        if [[ "$__os_id" == "Raspbian" ]]; then
-            # remove any old autologin.conf - we use raspi-config now
-            rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf
-            raspi-config nonint do_boot_behaviour B2
-        elif [[ "$(cat /proc/1/comm)" == "systemd" ]]; then
+    else [[ "$(cat /proc/1/comm)" == "systemd" ]]; then
             mkdir -p /etc/systemd/system/getty@tty1.service.d/
             cat >/etc/systemd/system/getty@tty1.service.d/autologin.conf <<_EOF_
 [Service]
@@ -81,15 +76,7 @@ function disable_autostart() {
     [[ -z "$login_type" ]] && login_type="B2"
     if isPlatform "x11"; then
         rm "$home/.config/autostart/retropie.desktop"
-    else
-        if [[ "$__os_id" == "Raspbian" ]]; then
-            if [[ "$__chroot" -eq 1 ]]; then
-                systemctl set-default graphical.target
-                ln -fs /lib/systemd/system/getty@.service /etc/systemd/system/getty.target.wants/getty@tty1.service
-            else
-                raspi-config nonint do_boot_behaviour "$login_type"
-            fi
-        elif [[ "$(cat /proc/1/comm)" == "systemd" ]]; then
+    else [[ "$(cat /proc/1/comm)" == "systemd" ]]; then
             rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf
             systemctl set-default graphical.target
             systemctl enable lightdm.service
@@ -130,16 +117,6 @@ function gui_autostart() {
             options+=(
                 E "Manually edit $configdir/all/autostart.sh"
             )
-            if [[ "$__os_id" == "Raspbian" ]]; then
-                options+=(
-                    CL "Boot to text console (require login)"
-                    CA "Boot to text console (auto login as $__user)"
-                )
-            fi
-            options+=(DL "Boot to desktop (require login)")
-            if [[ "$__os_id" == "Raspbian" ]]; then
-                options+=(DA "Boot to desktop (auto login as $__user)")
-            fi
         fi
         choice=$("${cmd[@]}" "${options[@]}" 2>&1 >/dev/tty)
         if [[ -n "$choice" ]]; then

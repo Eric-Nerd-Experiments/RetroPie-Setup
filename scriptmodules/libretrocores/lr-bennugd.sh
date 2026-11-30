@@ -17,9 +17,9 @@ rp_module_repo="git https://github.com/diekleinekuh/BennuGD_libretro.git master"
 rp_module_section="exp"
 rp_module_flags=""
 
-function depends_lr-bennugd() {
-    getDepends cmake libssl-dev libogg-dev libvorbis-dev libmikmod-dev libpng-dev zlib1g-dev libfreetype6-dev
-}
+# function depends_lr-bennugd() {
+    # getDepends cmake libssl-dev libogg-dev libvorbis-dev libmikmod-dev libpng-dev zlib1g-dev libfreetype6-dev
+# }
 
 
 function sources_lr-bennugd() {

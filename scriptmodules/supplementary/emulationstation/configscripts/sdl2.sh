@@ -184,7 +184,7 @@ if map is not None:
 
 exit(1)
 EOF
-    python3 /tmp/guid_check.py 1>/dev/null 2>&1 && echo "MAPPED"
+    python /tmp/guid_check.py 1>/dev/null 2>&1 && echo "MAPPED"
     rm -f "/tmp/guid_check.py"
 }
 

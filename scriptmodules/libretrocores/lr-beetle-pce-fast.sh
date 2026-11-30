@@ -16,10 +16,6 @@ rp_module_licence="GPL2 https://raw.githubusercontent.com/libretro/beetle-pce-fa
 rp_module_repo="git https://github.com/libretro/beetle-pce-fast-libretro.git master"
 rp_module_section="main"
 
-function _update_hook_lr-beetle-pce-fast() {
-    # move from old location and update emulators.cfg
-    renameModule "lr-mednafen-pce-fast" "lr-beetle-pce-fast"
-}
 
 function sources_lr-beetle-pce-fast() {
     gitPullOrClone

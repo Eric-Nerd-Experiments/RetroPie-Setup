@@ -24,7 +24,7 @@ function _update_hook_retropiemenu() {
 }
 
 function depends_retropiemenu() {
-    getDepends mc p7zip
+    getDepends mc 7zip
 }
 
 function install_bin_retropiemenu() {
@@ -40,16 +40,12 @@ function configure_retropiemenu()
     cp -Rv "$md_data/icons" "$rpdir/"
     chown -R "$__user":"$__group" "$rpdir"
 
-    isPlatform "rpi" && rm -f "$rpdir/dispmanx.rp"
-
     # add the gameslist / icons
     local files=(
-        'audiosettings'
         'bluetooth'
         'configedit'
         'esthemes'
         'filemanager'
-        'raspiconfig'
         'retroarch'
         'retronetplay'
         'rpsetup'
@@ -60,42 +56,32 @@ function configure_retropiemenu()
     )
 
     local names=(
-        'Audio'
         'Bluetooth'
         'Configuration Editor'
         'ES Themes'
         'File Manager'
-        'Raspi-Config'
         'Retroarch'
         'RetroArch Net Play'
         'RetroPie Setup'
         'Run Command Configuration'
         'Show IP'
         'Splash Screens'
-        'WiFi'
     )
 
     local descs=(
-        'Configure audio settings. Choose default of auto, 3.5mm jack, or HDMI. Mixer controls, and apply default settings.'
         'Register and connect to Bluetooth devices. Unregister and remove devices, and display registered and connected devices.'
         'Change common RetroArch options, and manually edit RetroArch configs, global configs, and non-RetroArch configs.'
         'Install, uninstall, or update EmulationStation themes. Most themes can be previewed at https://retropie.org.uk/docs/Themes/.'
         'Basic ASCII file manager for Linux allowing you to browse, copy, delete, and move files.'
-        'Change user password, boot options, internationalization, camera, add your Pi to Rastrack, overclock, overscan, memory split, SSH and more.'
         'Launches the RetroArch GUI so you can change RetroArch options. Note: Changes will not be saved unless you have enabled the "Save Configuration On Exit" option.'
         'Set up RetroArch Netplay options, choose host or client, port, host IP, delay frames, and your nickname.'
         'Install RetroPie from binary or source, install experimental packages, additional drivers, edit Samba shares, custom scraper, as well as other RetroPie-related configurations.'
         'Change what appears on the runcommand screen. Enable or disable the menu, enable or disable box art, and change CPU configuration.'
         'Displays your current IP address, as well as other information provided by the command "ip addr show."'
         'Enable or disable the splashscreen on RetroPie boot. Choose a splashscreen, download new splashscreens, and return splashscreen to default.'
-        'Connect to or disconnect from a WiFi network and configure WiFi settings.'
-    )
+        )
 
-    # 'legacy' joy2key uses direct tty I/O and needs the extra redirection arguments
-    iniConfig " = " '"' "$configdir/all/runcommand.cfg"
-    iniGet "legacy_joy2key"
-    local tty_args
-    [[ "$ini_value" == "1" ]] && tty_args=" </dev/tty >/dev/tty"
+
     setESSystem "RetroPie" "retropie" "$rpdir" ".rp .sh" "sudo $scriptdir/retropie_packages.sh retropiemenu launch %ROM% $tty_args" "" "retropie"
 
     local file
@@ -105,11 +91,8 @@ function configure_retropiemenu()
     local i
     for i in "${!files[@]}"; do
         case "${files[i]}" in
-            audiosettings|raspiconfig|splashscreen)
-                ! isPlatform "rpi" && continue
-                ;;
-            wifi)
-                [[ "$__os_id" != "Raspbian" ]] && continue
+            splashscreen)
+               ;;
         esac
 
         file="${files[i]}"
@@ -149,9 +132,6 @@ function launch_retropiemenu() {
             ;;
         rpsetup.rp)
             rp_callModule setup gui
-            ;;
-        raspiconfig.rp)
-            raspi-config
             ;;
         filemanager.rp)
             mc

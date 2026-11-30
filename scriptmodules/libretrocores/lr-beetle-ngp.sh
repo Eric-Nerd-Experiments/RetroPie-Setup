@@ -16,10 +16,6 @@ rp_module_licence="GPL2 https://raw.githubusercontent.com/libretro/beetle-ngp-li
 rp_module_repo="git https://github.com/libretro/beetle-ngp-libretro.git master"
 rp_module_section="main"
 
-function _update_hook_lr-beetle-ngp() {
-    # move from old location and update emulators.cfg
-    renameModule "lr-mednafen-ngp" "lr-beetle-ngp"
-}
 
 function sources_lr-beetle-ngp() {
     gitPullOrClone

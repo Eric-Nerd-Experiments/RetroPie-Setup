@@ -13,18 +13,34 @@ rp_module_id="vice"
 rp_module_desc="C64 emulator VICE"
 rp_module_help="ROM Extensions: .crt .d64 .g64 .prg .t64 .tap .x64 .zip .vsf\n\nCopy your Commodore 64 games to $romdir/c64"
 rp_module_licence="GPL2 http://svn.code.sf.net/p/vice-emu/code/trunk/vice/COPYING"
-rp_module_repo="svn svn://svn.code.sf.net/p/vice-emu/code/tags/v3.7.1/vice - HEAD"
+rp_module_repo="git https://github.com/VICE-Team/svn-mirror.git"
 rp_module_section="opt"
 rp_module_flags=""
 
 function depends_vice() {
-    local depends=(libsdl2-dev libsdl2-image-dev libmpg123-dev libpng-dev zlib1g-dev libasound2-dev libvorbis-dev libflac-dev libpcap-dev automake bison flex libjpeg-dev portaudio19-dev xa65 dos2unix)
-    isPlatform "x11" && depends+=(libpulse-dev)
+    local depends=(
+        'alsa-lib'
+        'dos2unix'
+        'ffmpeg4.4'
+        'flac'
+        'libjpeg'
+        'libpcap'
+        'libpng'
+        'libvorbis'
+        'libxaw'
+        'mpg123'
+        'pciutils'
+        'portaudio'
+        'sdl2_image'
+        'sdl2'
+        'xa'
+    )
+    isPlatform "x11" && depends+=('libpulse')
     getDepends "${depends[@]}"
 }
 
 function sources_vice() {
-    svn checkout "$md_repo_url" "$md_build"
+    gitPullOrClone
 }
 
 function build_vice() {
@@ -102,10 +118,7 @@ _EOF_
         iniSet "SDLWindowHeight" "272"
     fi
 
-    if isPlatform "arm"; then
-        iniSet "SidEngine" "0"
-        isPlatform "armv6" && iniSet "SoundSampleRate" "22050"
-    fi
+
 
     if isPlatform "x11" || isPlatform "kms"; then
         iniSet "VICIIFullscreen" "1"

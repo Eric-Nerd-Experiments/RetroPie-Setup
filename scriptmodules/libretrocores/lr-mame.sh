@@ -13,29 +13,32 @@ rp_module_id="lr-mame"
 rp_module_desc="MAME emulator - MAME (current) port for libretro"
 rp_module_help="ROM Extension: .zip\n\nCopy your MAME roms to either $romdir/mame-libretro or\n$romdir/arcade"
 rp_module_licence="GPL2 https://raw.githubusercontent.com/libretro/mame/master/COPYING"
-rp_module_repo="git https://github.com/libretro/mame.git :_get_version_lr-mame"
+rp_module_repo="git https://github.com/libretro/mame.git"
 rp_module_section="exp"
-rp_module_flags="!:\$__gcc_version:-lt:7"
+rp_module_flags=""
 
-function _get_version_lr-mame() {
-    if compareVersions "$(gcc -dumpfullversion)" lt 10.3.0; then
-        echo "lrmame0264"
-    else
-        echo "master"
-    fi
 }
 function _get_params_lr-mame() {
-    local params=(OSD=retro RETRO=1 PYTHON_EXECUTABLE=python3 NOWERROR=1 OS=linux OPTIMIZE=2 TARGETOS=linux CONFIG=libretro NO_USE_MIDI=1 NO_USE_PORTAUDIO=1 TARGET=mame)
-    isPlatform "64bit" && params+=(PTR64=1)
-    # force arm on arm platform - fixes building mame on when using 32bit arm userland with aarch64 kernel
-    isPlatform "arm" && params+=(PLATFORM=arm)
+    local params=(
+        'CONFIG=libretro'
+        'NO_USE_MIDI=1'
+        'NO_USE_PORTAUDIO=1'
+        'NOWERROR=1'
+        'OPTIMIZE=2'
+        'OS=linux'
+        'OSD=retro'
+        'PYTHON_EXECUTABLE=python'
+        'RETRO=1'
+        'TARGET=mame'
+        'TARGETOS=linux'
+    )
+    isPlatform "64bit" && params+=('PTR64=1')
     echo "${params[@]}"
 }
 
 function depends_lr-mame() {
-    local depends=(libasound2-dev)
-    isPlatform "gles" && depends+=(libgles2-mesa-dev)
-    isPlatform "gl" && depends+=(libglu1-mesa-dev)
+    local depends=('ffmpeg')
+    isPlatform "gl" && depends+=('glu')
     getDepends "${depends[@]}"
 }
 

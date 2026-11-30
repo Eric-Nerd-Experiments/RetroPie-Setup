@@ -19,15 +19,15 @@ function _get_branch_skyscraper() {
     download https://api.github.com/repos/Gemba/skyscraper/releases/latest - | grep -m 1 tag_name | cut -d\" -f4
 }
 
-function depends_skyscraper() {
-    local deps=(p7zip-full)
-    if [[ "$__os_debian_ver" -ge 12 ]]; then
-        deps+=(qt6-base-dev qmake6 qt6-base-dev-tools libqt6sql6-sqlite)
-    else
-        deps+=(qtbase5-dev qtchooser qt5-qmake qtbase5-dev-tools libqt5sql5-sqlite)
-    fi
-    getDepends "${deps[@]}"
-}
+#function depends_skyscraper() {
+#    local deps=(p7zip-full)
+#    if [[ "$__os_debian_ver" -ge 12 ]]; then
+#        deps+=(qt6-base-dev qmake6 qt6-base-dev-tools libqt6sql6-sqlite)
+#    else
+#        deps+=(qtbase5-dev qtchooser qt5-qmake qtbase5-dev-tools libqt5sql5-sqlite)
+#    fi
+#    getDepends "${deps[@]}"
+#}
 
 function sources_skyscraper() {
     gitPullOrClone
@@ -35,10 +35,7 @@ function sources_skyscraper() {
 
 function build_skyscraper() {
     rm --force .qmake.stash
-    if [[ "$__os_debian_ver" -ge 12 ]]; then
-        qmake6
-    else
-        QT_SELECT=5 qmake
+    QT_SELECT=6 qmake
     fi
     make
     md_ret_require="$md_build/Skyscraper"

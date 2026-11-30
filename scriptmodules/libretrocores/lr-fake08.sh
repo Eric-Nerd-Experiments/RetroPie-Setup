@@ -15,7 +15,7 @@ rp_module_help="ROM Extensions: .p8 .p8.png\n\nCopy your roms to $romdir/pico8"
 rp_module_licence="MIT https://raw.githubusercontent.com/jtothebell/fake-08/master/LICENSE.MD"
 rp_module_repo="git https://github.com/jtothebell/fake-08.git master"
 rp_module_section="exp"
-rp_module_flags="!:\$__gcc_version:-lt:7"
+rp_module_flags=""
 
 function sources_lr-fake08() {
     gitPullOrClone

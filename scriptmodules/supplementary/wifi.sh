@@ -246,20 +246,7 @@ function gui_connect_wifi() {
     fi
 }
 
-function _check_country_wifi() {
-    local country
-    country="$(raspi-config nonint get_wifi_country)"
-    if [[ -z "$country" ]]; then
-        if dialog --defaultno --yesno "You don't currently have your WiFi country set.\n\nOn a Raspberry Pi 3B+ and later your WiFi will be disabled until the country is set. You can do this via raspi-config which is available from the RetroPie menu in Emulation Station. Once in raspi-config you can set your country via menu 5 (Localisation Options)\n\nDo you want me to launch raspi-config for you now ?" 22 76 2>&1 >/dev/tty; then
-            raspi-config
-        fi
-    fi
-}
-
 function gui_wifi() {
-
-    isPlatform "rpi" && _check_country_wifi
-
     local default
     local iface
     local mgmt_tool
@@ -303,10 +290,6 @@ The file should contain two lines as follows\n\nssid = \"YOUR WIFI SSID\"\npsk =
                     remove_${mgmt_tool}_wifi $iface
                     ;;
                 3)
-                    # check in `/boot/` (pre-bookworm) and `/boot/firmware` (bookworm and later) for the file
-                    local file="/boot/wifikeyfile.txt"
-                    [[ ! -f "$file" ]] && file="/boot/firmware/wifikeyfile.txt"
-
                     if [[ -f "$file" ]]; then
                         iniConfig " = " "\"" "$file"
                         iniGet "ssid"

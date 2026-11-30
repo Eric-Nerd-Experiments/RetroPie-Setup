@@ -23,10 +23,7 @@ function sources_lr-mrboom() {
 function build_lr-mrboom() {
     rpSwap on 1000
     make clean
-    if isPlatform "neon"; then
-        make HAVE_NEON=1
-    else
-        make
+    make
     fi
     md_ret_require="$md_build/mrboom_libretro.so"
 }

@@ -11,35 +11,24 @@
 
 rp_module_id="supermodel3"
 rp_module_desc="Super Model 3 Emulator"
-rp_module_help="Copy your Sega Model 3 roms to $romdir/arcade"
+rp_module_help="Copy your Sega Model 3 roms to $romdir/model3"
 rp_module_licence="GPL3 https://raw.githubusercontent.com/DirtBagXon/model3emu-code-sinden/main/Docs/LICENSE.txt"
-rp_module_repo="git https://github.com/DirtBagXon/model3emu-code-sinden.git :_get_branch_supermodel3 :_get_commit_supermodel3"
+rp_module_repo="git https://github.com/DirtBagXon/model3emu-code-sinden.git main"
 rp_module_section="exp"
-rp_module_flags="all !armv6 !armv7"
+rp_module_flags=""
 
-function _get_branch_supermodel3() {
-    if isPlatform "x86"; then
-        echo "main"
-    else
-        echo "arm"
-    fi
-}
-
-function _get_commit_supermodel3() {
-    # needed for old SDL2 versions (i.e. Debian 10 'buster')
-    local sdl_ver
-    sdl_ver="$(apt-cache madison libsdl2-2.0-0 | cut -d" " -f3 | head -n1)"
-    if ! isPlatform "x86" && compareVersions "$sdl_ver" le 2.0.22; then
-        echo "454ed3f"
-    else
-        echo ""
-    fi
-}
 
 function depends_supermodel3() {
-    local depends=(libsdl2-dev libsdl2-net-dev libxi-dev libglu1-mesa-dev)
-    # on KMS we need x11 to start the emulator
-    isPlatform "kms" && depends+=(xorg matchbox-window-manager)
+    local depends=(
+        'glu'
+        'libxi'
+        'sdl2_net'
+        'sdl2'
+        'zlib'
+    )
+
+    # On KMS We Need x11 To Start The Emulator (Needs Working On)
+    #isPlatform "kms" && depends+=(xorg matchbox-window-manager)
     getDepends "${depends[@]}"
 }
 
@@ -65,24 +54,24 @@ function install_supermodel3() {
 
 function configure_supermodel3() {
 
-    mkRomDir "arcade"
-    addSystem "arcade"
+    mkRomDir "model3"
+    addSystem "model3"
 
     local game_args="-vsync"
     local launch_prefix=""
     # launch the emulator with an X11 backend, has better scaling and mouse/lightgun support
     isPlatform "kms" && launch_prefix="XINIT:"
 
-    addEmulator 0 "$md_id" "arcade" "${launch_prefix}$md_inst/supermodel.sh %ROM% $game_args"
-    addEmulator 0 "$md_id-scaled" "arcade" "${launch_prefix}$md_inst/supermodel.sh %ROM% $game_args -res=%XRES%,%YRES%"
+    addEmulator 0 "$md_id" "model3" "${launch_prefix}$md_inst/supermodel.sh %ROM% $game_args"
+    addEmulator 0 "$md_id-scaled" "model3" "${launch_prefix}$md_inst/supermodel.sh %ROM% $game_args -res=%XRES%,%YRES%"
     if isPlatform "x86"; then
         # add a legacy3d entry for less powerful PC systems
-        addEmulator 0 "$md_id-legacy3d" "arcade" "$md_inst/supermodel.sh %ROM% -legacy3d $game_args"
+        addEmulator 0 "$md_id-legacy3d" "model3" "$md_inst/supermodel.sh %ROM% -legacy3d $game_args"
     fi
 
     [[ "$md_mode" == "remove" ]] && return
 
-    local conf_dir="$md_conf_root/arcade/supermodel3"
+    local conf_dir="$md_conf_root/model3/supermodel3"
     mkUserDir "$conf_dir"
     mkUserDir "$conf_dir/NVRAM"
     mkUserDir "$conf_dir/Saves"

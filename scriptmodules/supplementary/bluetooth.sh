@@ -38,13 +38,17 @@ function _get_connect_mode() {
 }
 
 function depends_bluetooth() {
-    local depends=(bluetooth python3-dbus python3-gi bluez-tools)
-    if [[ "$__os_id" == "Raspbian" ]]; then
-        depends+=(pi-bluetooth raspberrypi-sys-mods)
-    fi
+    local depends=(
+        'bluez-deprecated-tools'
+        'bluez-plugins'
+        'bluez-tools'
+        'bluez-utils'
+        'bluez'
+        'dbus-python'
+        'python-docutils'
+        'python-gobject'
+    )
     getDepends "${depends[@]}"
-}
-
 function get_script_bluetooth() {
     name="$1"
     if ! which "$name"; then

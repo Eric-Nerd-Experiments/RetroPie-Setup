@@ -13,63 +13,87 @@ rp_module_id="dolphin"
 rp_module_desc="Gamecube/Wii emulator Dolphin"
 rp_module_help="ROM Extensions: .gcm .iso .wbfs .ciso .gcz .rvz .wad .wbfs\n\nCopy your Gamecube roms to $romdir/gc and Wii roms to $romdir/wii"
 rp_module_licence="GPL2 https://raw.githubusercontent.com/dolphin-emu/dolphin/master/COPYING"
-rp_module_repo="git https://github.com/dolphin-emu/dolphin.git master :_get_commit_dolphin"
+rp_module_repo="git https://github.com/dolphin-emu/dolphin.git"
 rp_module_section="exp"
-rp_module_flags="!all 64bit !:\$__gcc_version:-lt:8"
-
-function _get_commit_dolphin() {
-    local commit
-    local has_qt6=$(apt-cache -qq madison qt6-base-private-dev | cut -d'|' -f1)
-    # current HEAD of dolphin doesn't build without a C++20 capable compiler ..
-    [[ "$__gcc_version" -lt 10 ]] && commit="f59f1a2a"
-    # .. and without QT6
-    [[ -z "$has_qt6" ]] && commit="b9a7f577"
-    # support gcc 8.4.0 for Ubuntu 18.04
-    [[ "$__gcc_version" -lt 9  ]] && commit="1c0ca09e"
-    echo "$commit"
-}
+rp_module_flags="64bit"
 
 function depends_dolphin() {
-    local depends=(cmake gettext pkg-config libao-dev libasound2-dev libavcodec-dev libavformat-dev libbluetooth-dev libenet-dev liblzo2-dev libminiupnpc-dev libopenal-dev libpulse-dev libreadline-dev libsfml-dev libsoil-dev libsoundtouch-dev libswscale-dev libusb-1.0-0-dev libxext-dev libxi-dev libxrandr-dev portaudio19-dev zlib1g-dev libudev-dev libevdev-dev libmbedtls-dev libcurl4-openssl-dev libegl1-mesa-dev liblzma-dev)
-    # check if qt6 is available, otherwise use qt5
-    local has_qt6=$(apt-cache -qq madison qt6-base-private-dev | cut -d'|' -f1)
-    if [[ -n "$has_qt6" ]]; then
-        depends+=(qt6-base-private-dev)
-        # Older Ubuntu versions provide libqt6svg6-dev instead of Debian's qt6-svg-dev
-        if [[ -n "$__os_ubuntu_ver" ]] && compareVersions "$__os_ubuntu_ver" lt 23.04; then
-            depends+=(libqt6svg6-dev)
-        else
-            depends+=(qt6-svg-dev)
-        fi
-    else
-        depends+=(qtbase5-private-dev)
-    fi
-    # on KMS use x11 to start the emulator
-    isPlatform "kms" && depends+=(xorg matchbox-window-manager)
-
-    # if using the latest version, add SDL2 as dependency, since it's mandatory
-    [[ "$(_get_commit_dolphin)" == "" ]] && depends+=(libsdl2-dev)
-
+    local depends=(
+        'alsa-lib'
+        'bluez-libs'
+        'bzip2'
+        'clang'
+        'cmake'
+        'curl'
+        'enet'
+        'ffmpeg'
+        'fmt'
+        'hidapi'
+        'libffi'
+        'libspng'
+        'libusb'
+        'libx11'
+        'libxi'
+        'libxkbcommon'
+        'libxml2'
+        'lz4'
+        'lzo'
+        'miniupnpc'
+        'minizip-ng'
+        'ninja'
+        'pugixml'
+        'qt6-base'
+        'qt6-svg'
+        'sdl2'
+        'sfml'
+        'soundtouch'
+        'speexdsp'
+        'xxhash'
+        'xz'
+        'zlib-ng'
+        'zstd'
+    )
     getDepends "${depends[@]}"
 }
 
 function sources_dolphin() {
     gitPullOrClone
+    # Set Default Config Path(s)
+    applyPatch "${md_data}/01_set_default_config_path.patch"
+
+    # Fix MiniZip Name
+    sed -e "s|\"minizip>=4.0.4\"|\"minizip-ng>=4.0.4\"|g" -i "${md_build}/CMakeLists.txt"
 }
 
 function build_dolphin() {
-    mkdir build
-    cd build
-    # use the bundled 'speexdsp' libs, distro versions before 1.2.1 trigger a 'cmake' error
-    cmake .. -DBUNDLE_SPEEX=ON -DENABLE_AUTOUPDATE=OFF -DENABLE_ANALYTICS=OFF  -DUSE_DISCORD_PRESENCE=OFF -DCMAKE_INSTALL_PREFIX="$md_inst"
-    make clean
-    make
+    # Dolphin Will Not Link With 'lld' Or 'mold'
+    cmake . \
+        -B"build" \
+        -G"Ninja" \
+        -DCMAKE_BUILD_RPATH_USE_ORIGIN="ON" \
+        -DCMAKE_BUILD_TYPE="Release" \
+        -DCMAKE_C_COMPILER="clang" \
+        -DCMAKE_CXX_COMPILER="clang++" \
+        -DCMAKE_EXE_LINKER_FLAGS="${LDFLAGS} -Wl,--copy-dt-needed-entries" \
+        -DCMAKE_INSTALL_PREFIX="$md_inst" \
+        -DENABLE_ANALYTICS="OFF" \
+        -DENABLE_AUTOUPDATE="OFF" \
+        -DENABLE_LTO="ON" \
+        -DENABLE_QT="ON" \
+        -DENABLE_SDL="ON" \
+        -DENABLE_TESTS="OFF" \
+        -DUSE_DISCORD_PRESENCE="OFF" \
+        -DUSE_SYSTEM_LIBMGBA="OFF" \
+        -DUSE_SYSTEM_LIBS="ON" \
+		-DUSE_SYSTEM_MBEDTLS="OFF" \
+        -Wno-dev
+    ninja -C build clean
+    ninja -C build
     md_ret_require="$md_build/build/Binaries/dolphin-emu"
 }
 
 function install_dolphin() {
-    cd build
-    make install
+ninja -C build install/strip
 }
 
 function configure_dolphin() {

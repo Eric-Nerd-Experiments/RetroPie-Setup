@@ -15,7 +15,7 @@ rp_module_help="ROM Extension: .adf .chd .ipf .lha .zip\n\nCopy your Amiga games
 rp_module_licence="GPL3 https://raw.githubusercontent.com/BlitterStudio/amiberry/master/LICENSE"
 rp_module_repo="git https://github.com/BlitterStudio/amiberry :_get_branch_amiberry"
 rp_module_section="opt"
-rp_module_flags="!all arm rpi3 rpi4 rpi5 x86"
+rp_module_flags=""
 
 function _update_hook_amiberry() {
     local rom
@@ -29,60 +29,38 @@ function _update_hook_amiberry() {
 }
 
 function _get_branch_amiberry() {
-    if isPlatform "dispmanx"; then
-        echo "v5.7.1"
-    elif isPlatform "x86"; then
-        echo "preview-v6.3.3"
-    else
-        echo "v5.7.2"
-    fi
-}
-
-function _get_platform_amiberry() {
-    local platform="$__platform-sdl2"
-    if isPlatform "aarch64" && isPlatform "rpi"; then
-        platform="$__platform-64-sdl2"
-    elif isPlatform "dispmanx"; then
-        platform="$__platform"
-    elif isPlatform "odroid-xu"; then
-        platform="xu4"
-    elif isPlatform "odroid-c1"; then
-        platform="c1"
-    elif isPlatform "tinker"; then
-        platform="tinker"
-    elif isPlatform "vero4k"; then
-        platform="vero4k"
-    elif isPlatform "x86"; then
-        platform="x86-64"
-    fi
-    echo "$platform"
+    download "https://api.github.com/repos/BlitterStudio/amiberry/releases/latest" - | grep -m 1 tag_name | cut -d\" -f4
 }
 
 function depends_amiberry() {
-    local depends=(cmake autoconf libpng-dev libmpeg2-4-dev zlib1g-dev libmpg123-dev libflac-dev libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libserialport-dev wget libportmidi-dev)
-
-    isPlatform "dispmanx" && depends+=(libraspberrypi-dev)
-    isPlatform "vero4k" && depends+=(vero3-userland-dev-osmc)
-
+    local depends=(
+        'clang'
+        'cmake'
+        'flac'
+        'libmpeg2'
+        'libpng'
+        'libserialport'
+        'libxml2'
+        'lld'
+        'mpg123'
+        'portmidi'
+        'sdl2_image'
+        'sdl2_ttf'
+        'sdl2'
+        'wget'
+        'zlib'
+    )
     getDepends "${depends[@]}"
 }
 
 function sources_amiberry() {
     gitPullOrClone
-    if ! isPlatform "x86"; then
-        applyPatch "$md_data/01_preserve_env.diff"
-    fi
-    # Dispmanx is locked on v5.7.1, apply some critical fixes on top of it
-    if isPlatform "dispmanx"; then
-        applyPatch "$md_data/02_fix_uae_config_load.diff"
-        applyPatch "$md_data/03_fix_crash_saving.diff"
-    fi
-    # use our default optimisation level
-    sed -i "/CFLAGS += -O3/d" "$md_build/Makefile"
+   # Set Fullscreen By Default
+    applyPatch "$md_data/01_set_fullscreen.patch"
 }
 
 function build_amiberry() {
-    local platform=$(_get_platform_amiberry)
+   # Build CAPSImg
     make clean
     cd external/capsimg
     ./bootstrap
@@ -91,7 +69,20 @@ function build_amiberry() {
     make
     cp capsimg.so "$md_build/plugins"
     cd "$md_build"
-    make PLATFORM="$platform" CPUFLAGS="$__cpu_flags"
+    cmake . \
+        -B"build" \
+        -G"Ninja" \
+        -DCMAKE_BUILD_RPATH_USE_ORIGIN="ON" \
+        -DCMAKE_BUILD_TYPE="Release" \
+        -DCMAKE_INSTALL_PREFIX="${md_inst}" \
+        -DCMAKE_C_COMPILER="clang" \
+        -DCMAKE_CXX_COMPILER="clang++" \
+        -DCMAKE_EXE_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -DCMAKE_MODULE_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -DCMAKE_SHARED_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -Wno-dev
+    ninja -C build clean
+    ninja -C build
     md_ret_require="$md_build/amiberry"
 }
 

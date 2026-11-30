@@ -23,9 +23,8 @@ function _list_backends() {
 
     local flags="${__mod_info[$id/flags]}"
     local sdl
-    if isPlatform "videocore" && hasFlag "$flags" "sdl1-videocore"; then
-        sdl="sdl1"
-    elif hasFlag "$flags" "sdl1" || hasFlag "$flags" "dispmanx"; then
+
+    if hasFlag "$flags" "sdl1"; then
         sdl="sdl1"
     elif hasFlag "$flags" "sdl2"; then
         sdl="sdl2"
@@ -36,14 +35,14 @@ function _list_backends() {
     local default
     local sdl_name="${sdl^^}"
     if [[ "$sdl" == "sdl1" ]]; then
-        backends["default"]="SDL1 Framebuffer driver"
-        isPlatform "dispmanx" && backends["dispmanx"]="SDL1 DispmanX driver"
-        isPlatform "kms" && ! isPlatform "dispmanx" && backends["sdl12-compat"]="SDL1 Compat driver"
+        #backends["default"]="SDL1 Framebuffer Driver"
+        #isPlatform "kms" && backends["sdl12-compat"]="SDL1 Compat Driver"
+        if isPlatform "kms"; then
+            default="SDL1 Compat Driver"
+        fi
     elif [[ "$sdl" == "sdl2" ]]; then
-        if isPlatform "videocore"; then
-            default="SDL2 videocore driver"
-        elif isPlatform "kms"; then
-            default="SDL2 KMS driver"
+        if isPlatform "kms"; then
+            default="SDL2 KMS Driver"
         fi
         backends["default"]="$default"
     fi
@@ -52,13 +51,6 @@ function _list_backends() {
     return 0
 }
 
-function _update_hook_backends() {
-    local dispmanx_cfg="$configdir/all/dispmanx.cfg"
-    local backends_cfg="$configdir/all/backends.cfg"
-    if [[ -f "$dispmanx_cfg" ]]; then
-        mv "$dispmanx_cfg" "$backends_cfg"
-    fi
-}
 
 function gui_backends() {
     declare -A backends
@@ -105,10 +97,10 @@ function gui_configure_backends() {
         done
         local cmd=(dialog --default-item "$current" --backtitle "$__backtitle" --menu "Select backend for $id" 22 76 16)
         local choice=$("${cmd[@]}" "${options[@]}" 2>&1 >/dev/tty)
-        if [[ -n "$choice" ]]; then
-            if [[ "$choice" == "x11" ]] && ( ! hasPackage "xorg" || ! hasPackage "matchbox-window-manager" ); then
-                if dialog --defaultno --yesno "To use the X11/Xorg backend, some additional packages are needed (xorg / matchbox-window-manager) - do you want to continue?" 22 76 2>&1 >/dev/tty; then
-                    aptInstall xorg matchbox-window-manager
+       if [[ -n "${choice}" ]]; then
+            if [[ "${choice}" == "x11" ]] && ( ! hasPackage "xorg-server" || ! hasPackage "blackbox" ); then
+                if dialog --defaultno --yesno "To use the X11/Xorg backend, some additional packages are needed (xorg-server / blackbox) - do you want to continue?" 22 76 2>&1 >/dev/tty; then
+                    pacmanInstall blackbox xorg-server
                 else
                     continue
                 fi
@@ -126,6 +118,3 @@ function gui_configure_backends() {
         break
     done
 }
-
-
-

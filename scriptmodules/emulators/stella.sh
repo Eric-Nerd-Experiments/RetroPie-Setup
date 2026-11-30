@@ -17,17 +17,14 @@ rp_module_repo="git https://github.com/stella-emu/stella.git :_get_version_stell
 rp_module_section="opt"
 rp_module_flags=""
 
-function _get_version_stella() {
-    if [[ "$__gcc_version" -lt 11 ]]; then
-        echo "6.7"
-    else
-        # latest version needs C++-20 support
-        echo "7.0"
-    fi
-}
 
 function depends_stella() {
-    getDepends libsdl2-dev libpng-dev zlib1g-dev
+    local depends=(
+        'libpng'
+        'sdl2'
+        'zlib'
+    )
+    getDepends "${depends[@]}"
 }
 
 function sources_stella() {

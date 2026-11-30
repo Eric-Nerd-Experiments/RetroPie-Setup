@@ -23,7 +23,7 @@
 ##
 ## `runcommand.sh VIDEO_MODE _SYS_/_PORT_ SYSTEM ROM`
 ##
-## Video mode switching is supported on X11, KMS and Raspberry Pi (legacy graphics) systems
+## Video mode switching is supported on X11, KMS systems
 ##
 ## Automatic video mode selection (all):
 ##
@@ -1265,7 +1265,7 @@ function show_launch() {
     if [[ -n "$image" ]]; then
         # if we are running under X use feh otherwise try and use fbi
         if [[ -n "$DISPLAY" ]]; then
-            feh -F -N -Z -Y -q "$image" & &>/dev/null
+            imv -f -x -t "$image" & &>/dev/null
             IMG_PID=$!
             sleep "$IMAGE_DELAY"
             # if we're not using the old Joy2Key script, we need feh to stop after the delay

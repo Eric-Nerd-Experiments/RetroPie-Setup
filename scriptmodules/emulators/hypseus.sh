@@ -13,25 +13,54 @@ rp_module_id="hypseus"
 rp_module_desc="Hypseus Singe - Laserdisc Emulator"
 rp_module_help="ROM Extension: .daphne\n\nCopy your Daphne roms to $romdir/daphne"
 rp_module_licence="GPL3 https://raw.githubusercontent.com/DirtBagXon/hypseus-singe/master/LICENSE"
-rp_module_repo="git https://github.com/DirtBagXon/hypseus-singe.git RetroPie"
+rp_module_repo="git https://github.com/DirtBagXon/hypseus-singe.git"
 rp_module_section="opt"
 rp_module_flags="sdl2"
 
 function depends_hypseus() {
-    getDepends libvorbis-dev libogg-dev zlib1g-dev libzip-dev libmpeg2-4-dev libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libsdl2-mixer-dev cmake
+    local depends=(
+        'clang'
+        'cmake'
+        'libmpeg2'
+        'libogg'
+        'libvorbis'
+        'libzip'
+        'lld'
+        'ninja'
+        'sdl2_image'
+        'sdl2_ttf'
+        'sdl2'
+        'zlib'
+    )
+    getDepends "${depends[@]}"
 }
 
 function sources_hypseus() {
     gitPullOrClone
+	
+    # Fix MPEG2 Build Error
+    applyPatch "${md_data}/01_fix_mpeg2.patch"
 }
 
 function build_hypseus() {
-    rm -rf build
-    mkdir build
-    cd build
     rpSwap on 1024
-    cmake ../src
-    make
+
+    cmake . \
+        -B"build" \
+        -G"Ninja" \
+        -S"src" \
+        -DCMAKE_BUILD_RPATH_USE_ORIGIN="ON" \
+        -DCMAKE_BUILD_TYPE="Release" \
+        -DCMAKE_INSTALL_PREFIX="${md_inst}" \
+        -DCMAKE_C_COMPILER="clang" \
+        -DCMAKE_CXX_COMPILER="clang++" \
+        -DCMAKE_EXE_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -DCMAKE_MODULE_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -DCMAKE_SHARED_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -Wno-dev
+    ninja -C build clean
+    ninja -C build
+
     rpSwap off
     cp hypseus ../hypseus.bin
     md_ret_require="hypseus"
@@ -75,8 +104,7 @@ function configure_hypseus() {
     ln -sf "$md_conf_root/daphne/hypinput_gamepad.ini" "$md_inst/hypinput_gamepad.ini"
 
     local common_args="-framefile \"\$dir/\$name.txt\" -homedir \"$md_inst\" -fullscreen \$params"
-    # prevents SDL doing an internal software conversion since 2.0.16+
-    isPlatform "arm" && common_args="-texturestream $common_args"
+
 
     cat >"$md_inst/hypseus.sh" <<_EOF_
 #!/bin/bash

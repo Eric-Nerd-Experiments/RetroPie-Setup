@@ -13,14 +13,28 @@ rp_module_id="hatari"
 rp_module_desc="Atari emulator Hatari"
 rp_module_help="ROM Extensions: .st .stx .img .rom .raw .ipf .ctr .zip\n\nCopy your Atari ST games to $romdir/atarist\n\nCopy Atari ST BIOS (tos.img) to $biosdir"
 rp_module_licence="GPL2 https://raw.githubusercontent.com/hatari/hatari/master/gpl.txt"
-rp_module_repo="git https://github.com/hatari/hatari v2.4.1"
+rp_module_repo="git https://github.com/hatari/hatari.git"
 rp_module_section="opt"
 rp_module_flags=""
 
 function depends_hatari() {
     getDepends libsdl2-dev zlib1g-dev libpng-dev cmake libreadline-dev portaudio19-dev
 }
-
+function depends_hatari() {
+    local depends=(
+        'clang'
+        'cmake'
+        'libpng'
+        'lld'
+        'ninja'
+        'portaudio'
+        'python'
+        'readline'
+        'sdl2'
+        'zlib'
+    )
+    getDepends "${depends[@]}" 
+}
 function _sources_libcapsimage_hatari() {
     downloadAndExtract "$__archive_url/spsdeclib_5.1_source.zip" "$md_build"
     unzip -o capsimg_source_linux_macosx.zip
@@ -53,14 +67,22 @@ function build_hatari() {
     rm -f CMakeCache.txt
     # add $md_inst to library search path for loading capsimage library
     LDFLAGS+="-Wl,-rpath='$md_inst'" \
-        cmake . \
-        -DCMAKE_SKIP_RPATH=ON \
-        -DCMAKE_INSTALL_PREFIX:PATH="$md_inst" \
+    cmake . \
+        -B"build" \
+        -G"Ninja" \
+        -DCMAKE_BUILD_RPATH_USE_ORIGIN="ON" \
+        -DCMAKE_BUILD_TYPE="Release" \
+        -DCMAKE_INSTALL_PREFIX="$md_inst" \
+        -DCMAKE_C_COMPILER="clang" \
+        -DCMAKE_EXE_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -DCMAKE_MODULE_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -DCMAKE_SHARED_LINKER_FLAGS_INIT="-fuse-ld=lld" \
         -DCAPSIMAGE_INCLUDE_DIR="$md_build/src/includes" \
-        -DCAPSIMAGE_LIBRARY="$md_build/lib/libcapsimage.so.5.1" \
-        -DENABLE_SDL2:BOOL=1
-    make clean
-    make
+        -DCAPSIMAGE_LIBRARY="$md_build/lib/libcapsimage.so.5" \
+        -DCMAKE_EXE_LINKER_FLAGS="${LDFLAGS} -Wl,-rpath='${md_inst}/lib'" \
+        -Wno-dev
+    ninja -C build clean
+    ninja -C build
     md_ret_require="$md_build/src/hatari"
 }
 
@@ -71,7 +93,7 @@ function _install_libcapsimage_hatari() {
 }
 
 function install_hatari() {
-    make install
+   ninja -C build install/strip
     _install_libcapsimage_hatari
 }
 

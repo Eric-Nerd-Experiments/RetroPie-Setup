@@ -76,8 +76,6 @@ setup_env
 
 rp_registerAllModules
 
-ensureFBMode 320 240
-
 rp_ret=0
 if [[ $# -gt 0 ]]; then
     setupDirectories

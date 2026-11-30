@@ -14,11 +14,13 @@ rp_module_desc="Install themes for Emulation Station"
 rp_module_section="config"
 
 function depends_esthemes() {
+    local depends=()
     if isPlatform "x11"; then
-        getDepends feh
+        depends=('imv')
     else
-        getDepends fbi
+        depends=('fbida')
     fi
+    getDepends "${depends[@]}"
 }
 
 function _has_pixel_pos_esthemes() {

@@ -153,7 +153,7 @@ function inputBox() {
 
     if [[ -f "$osk" ]]; then
         params+=(--minchars "$minchars")
-        text=$(python3 "$osk" "${params[@]}" "$text" 2>&1 >/dev/tty) || return $?
+        text=$(python "$osk" "${params[@]}" "$text" 2>&1 >/dev/tty) || return $?
     else
         while true; do
             text=$(dialog "${params[@]}" 10 60 "$text" 2>&1 >/dev/tty) || return $?
@@ -166,148 +166,49 @@ function inputBox() {
 }
 
 ## @fn hasPackage()
-## @param package name of Debian package
-## @param version requested version (optional)
-## @param comparison type of comparison - defaults to `ge` (greater than or equal) if a version parameter is provided.
-## @brief Test for an installed Debian package / package version.
-## @retval 0 if the requested package / version was installed
-## @retval 1 if the requested package / version was not installed
+## @param package name of Arch Linux package
+## @brief Test for an installed Arch Linux package.
+## @retval 0 if the requested package is installed
+## @retval 1 if the requested package is not installed
 function hasPackage() {
-    local pkg="$1"
-    local req_ver="$2"
-    local comp="$3"
-    [[ -z "$comp" ]] && comp="ge"
+    local pkg
+    local pkgs="$1"
 
-    local ver
-    local status
-    # extract the first line only (for cases where both amd64 & i386 versions of a package are installed)
-    local out=$(dpkg-query -W --showformat='${Status} ${Version}\n' $1 2>/dev/null | head -n1)
-    if [[ "$?" -eq 0 ]]; then
-        ver="${out##* }"
-        status="${out% *}"
-    fi
-
-    local installed=0
-    [[ "$status" == *"ok installed" ]] && installed=1
-    # if we are not checking version
-    if [[ -z "$req_ver" ]]; then
-        # if the package is installed return true
-        [[ "$installed" -eq 1 ]] && return 0
-    else
-        # if checking version and the package is not installed we need to clear "ver" as it may contain
-        # the version number of a removed package and give a false positive with compareVersions.
-        # we still need to do the version check even if not installed due to the varied boolean operators
-        [[ "$installed" -eq 0 ]] && ver=""
-
-        compareVersions "$ver" "$comp" "$req_ver" && return 0
-    fi
-    return 1
+    # If The Package Is Installed Return True
+    for pkg in "$pkgs[@]"; do
+        pacman -Q "$pkg" &>/dev/null
+        if [[ "$?" -eq 0 ]]; then
+            return 0
+        else
+            return 1
+        fi
+    done
 }
 
-## @fn aptUpdate()
-## @brief Calls apt-get update (if it has not been called before).
-function aptUpdate() {
-    if [[ "$__apt_update" != "1" ]]; then
-        apt-get update --allow-releaseinfo-change
-        __apt_update="1"
+## @fn pacmanUpdate()
+## @brief Calls pacman -Syyu (if it has not been called before).
+function pacmanUpdate() {
+    if [[ "$__pacman_update" != "1" ]]; then
+        pacman -Syyu --noconfirm
+        __pacman_update="1"
     fi
 }
 
-## @fn aptInstall()
+## @fn pacmanInstall()
 ## @param packages package / space separated list of packages to install
-## @brief Calls apt-get install with the packages provided.
-function aptInstall() {
-    aptUpdate
-    apt-get install -y "$@"
+## @brief Calls pacman -S with the packages provided.
+function pacmanInstall() {
+    pacmanUpdate
+    pacman -S "$@" --noconfirm --needed
     return $?
 }
 
-## @fn aptRemove()
-## @param packages package / space separated list of packages to install
-## @brief Calls apt-get remove with the packages provided.
-function aptRemove() {
-    aptUpdate
-    apt-get remove -y "$@"
+## @fn pacmanRemove()
+## @param packages package / space separated list of packages to remove
+## @brief Calls pacman -Rsn with the packages provided.
+function pacmanRemove() {
+    pacman -Rsn "$@" --noconfirm
     return $?
-}
-
-function _mapPackage() {
-    local pkg="$1"
-    case "$pkg" in
-        libraspberrypi-bin)
-            isPlatform "osmc" && pkg="rbp-userland-osmc"
-            isPlatform "xbian" && pkg="xbian-package-firmware"
-            ;;
-        libraspberrypi-dev)
-            isPlatform "osmc" && pkg="rbp-userland-dev-osmc"
-            isPlatform "xbian" && pkg="xbian-package-firmware"
-            ;;
-        mali-fbdev)
-            isPlatform "vero4k" && pkg=""
-            ;;
-        # handle our custom package alias LINUX-HEADERS
-        LINUX-HEADERS)
-            if isPlatform "rpi"; then
-                if [[ "$__os_debian_ver" -lt 12 ]]; then
-                    pkg="raspberrypi-kernel-headers"
-                else
-                    # on RaspiOS bookworm and later, kernel packages are separated by arch and model
-                    isPlatform "rpi0" || isPlatform "rpi1" && pkg="linux-headers-rpi-v6"
-                    if isPlatform "32bit"; then
-                        isPlatform "rpi2" || isPlatform "rpi3" && pkg="linux-headers-rpi-v7"
-                        isPlatform "rpi4" && pkg="linux-headers-rpi-v7l"
-                    else
-                        isPlatform "rpi3" || isPlatform "rpi4" && pkg="linux-headers-rpi-v8"
-                        isPlatform "rpi5" && pkg="linux-headers-rpi-2712"
-                    fi
-                fi
-            elif isPlatform "armbian"; then
-                local branch="$(grep -oP "BRANCH=\K.*"      /etc/armbian-release)"
-                local family="$(grep -oP "LINUXFAMILY=\K.*" /etc/armbian-release)"
-                pkg="linux-headers-${branch}-${family}"
-            elif [[ -z "$__os_ubuntu_ver" ]]; then
-                pkg="linux-headers-$(uname -r)"
-            else
-                pkg="linux-headers-generic"
-            fi
-            ;;
-        # map libpng-dev to libpng12-dev for Jessie
-        libpng-dev)
-            [[ "$__os_debian_ver" -lt 9 ]] && pkg="libpng12-dev"
-            ;;
-        libsdl1.2-dev)
-            rp_isEnabled "sdl1" && pkg="RP sdl1 $pkg"
-            ;;
-        libsdl2-dev)
-            if rp_isEnabled "sdl2"; then
-                # check whether to use our own sdl2 - can be disabled to resolve issues with
-                # mixing custom 64bit sdl2 and os distributed i386 version on multiarch
-                local own_sdl2=1
-                # default to off for x11 targets due to issues with dependencies with recent
-                # Ubuntu (19.04). eg libavdevice58 requiring exactly 2.0.9 sdl2.
-                isPlatform "x11" && own_sdl2=0
-                iniConfig " = " '"' "$configdir/all/retropie.cfg"
-                iniGet "own_sdl2"
-                if [[ "$ini_value" == "1" ]]; then
-                    own_sdl2=1
-                elif [[ "$ini_value" == "0" ]]; then
-                    own_sdl2=0
-                fi
-                [[ "$own_sdl2" -eq 1 ]] && pkg="RP sdl2 $pkg"
-            fi
-            ;;
-        libfreetype6-dev)
-            [[ "$__os_debian_ver" -gt 10 ]] || compareVersions "$__os_ubuntu_ver" gt 23.04 && pkg="libfreetype-dev"
-            ;;
-        polkitd)
-            [[ "$__os_debian_ver" -lt 13 ]] && pkg="policykit-1"
-            [[ -n "$__os_ubuntu_ver" ]] && compareVersions "$__os_ubuntu_ver" lt 24.04 && pkg="policykit-1"
-            ;;
-        p7zip|p7zip-full)
-            [[ -n "$__os_ubuntu_ver" ]] && compareVersions "$__os_ubuntu_ver" ge 26.04 && pkg="7zip"
-            [[ "$__os_debian_ver" -ge 13 ]] && pkg="7zip"
-    esac
-    echo "$pkg"
 }
 
 ## @fn getDepends()
@@ -316,91 +217,51 @@ function _mapPackage() {
 ## @retval 0 on success
 ## @retval 1 on failure
 function getDepends() {
-    local own_pkgs=()
-    local apt_pkgs=()
+    local pacman_pkgs=()
     local all_pkgs=()
     local pkg
     for pkg in "$@"; do
-        pkg=($(_mapPackage "$pkg"))
-        # manage our custom packages (pkg = "RP module_id pkg_name")
-        if [[ "${pkg[0]}" == "RP" ]]; then
-            # if removing, check if any version is installed and queue for removal via the custom module
-            if [[ "$md_mode" == "remove" ]]; then
-                if hasPackage "${pkg[2]}"; then
-                    own_pkgs+=("${pkg[1]}")
-                    all_pkgs+=("${pkg[2]}(custom)")
-                fi
-            else
-                # if installing check if our version is installed and queue for installing via the custom module
-                if hasPackage "${pkg[2]}" $(get_pkg_ver_${pkg[1]}) "ne"; then
-                    own_pkgs+=("${pkg[1]}")
-                    all_pkgs+=("${pkg[2]}(custom)")
-                fi
-            fi
-            continue
-        fi
-
         if [[ "$md_mode" == "remove" ]]; then
-            # add package to apt_pkgs for removal if installed
+            # add package to pacman_pkgs for removal if installed
             if hasPackage "$pkg"; then
-                apt_pkgs+=("$pkg")
+                pacman_pkgs+=("$pkg")
                 all_pkgs+=("$pkg")
             fi
         else
-            # add package to apt_pkgs for installation if not installed
+            # add package to pacman_pkgs for installation if not installed
             if ! hasPackage "$pkg"; then
-                apt_pkgs+=("$pkg")
+                pacman_pkgs+=("$pkg")
                 all_pkgs+=("$pkg")
             fi
         fi
-
     done
 
-
     # return if no packages required
-    [[ ${#apt_pkgs[@]} -eq 0 && ${#own_pkgs[@]} -eq 0 ]] && return
+    [[ ${#pacman_pkgs[@]} -eq 0 ]] && return
 
-    # if we are removing, then remove packages, do an autoremove to clean up additional packages and return
+    # if we are removing, then remove packages and return
     if [[ "$md_mode" == "remove" ]]; then
-        printMsgs "console" "Removing dependencies: ${all_pkgs[*]}"
-        for pkg in ${own_pkgs[@]}; do
-            rp_callModule "$pkg" remove
-        done
-        apt-get remove --purge -y "${apt_pkgs[@]}"
-        apt-get autoremove --purge -y
+        printMsgs "console" "Removing Dependencies: ${all_pkgs[*]}"
+        pacman -Rsn "${pacman_pkgs[@]}" --noconfirm && \
+        pacman -Qdtq | pacman -Rsn --noconfirm
         return 0
     fi
 
-    printMsgs "console" "Did not find needed dependencies: ${all_pkgs[*]}. Trying to install them now."
+    printMsgs "console" "Did Not Find Needed Dependencies: ${all_pkgs[*]}. Trying To Install Them Now."
 
-    # install any custom packages
-    for pkg in ${own_pkgs[@]}; do
-       rp_callModule "$pkg" _auto_
-    done
-
-    aptInstall --no-install-recommends "${apt_pkgs[@]}"
+    pacmanInstall "${pacman_pkgs[@]}"
 
     local failed=()
-    # check the required packages again rather than return code of apt-get,
-    # as apt-get might fail for other reasons (eg other half installed packages)
-    for pkg in ${apt_pkgs[@]}; do
+    # check the required packages again rather than return code of pacman -S,
+    # as pacman -S might fail for other reasons (eg other half installed packages)
+    for pkg in "${pacman_pkgs[@]}"; do
         if ! hasPackage "$pkg"; then
-            # workaround for installing samba in a chroot (fails due to failed smbd service restart)
-            # we replace the init.d script with an empty script so the install completes
-            if [[ "$pkg" == "samba" && "$__chroot" -eq 1 ]]; then
-                mv /etc/init.d/smbd /etc/init.d/smbd.old
-                echo "#!/bin/sh" >/etc/init.d/smbd
-                chmod u+x /etc/init.d/smbd
-                apt-get -f install
-                mv /etc/init.d/smbd.old /etc/init.d/smbd
-            else
-                failed+=("$pkg")
-            fi
+            failed+=("$pkg")
         fi
     done
 
     if [[ ${#failed[@]} -gt 0 ]]; then
-        md_ret_errors+=("Could not install package(s): ${failed[*]}.")
+        md_ret_errors+=("Could Not Install Package(s): ${failed[*]}")
         return 1
     fi
 
@@ -637,14 +498,16 @@ function diffFiles() {
 }
 
 ## @fn compareVersions()
-## @param version first version to compare
-## @param operator operator to use (lt le eq ne ge gt)
-## @brief version second version to compare
-## @retval 0 if the comparison was true
-## @retval 1 if the comparison was false
+## @param version firstversion to compare
+## @param version second version to compare
+## @brief Compares two version numbers using vercmp
+## @retval 0 if the comparison is eq
+## @retval 1 if the comparison is gt
+## @retval -1 if the comparison is lt
 function compareVersions() {
-    dpkg --compare-versions "$1" "$2" "$3" >/dev/null
-    return $?
+    local ver
+    ver=$(vercmp "$1" "$2")
+    echo "$ver"
 }
 
 ## @fn dirIsEmpty()
@@ -716,65 +579,6 @@ function addUdevInputRules() {
     if [[ ! -f /etc/udev/rules.d/99-input.rules ]]; then
         echo 'SUBSYSTEM=="input", GROUP="input", MODE="0660"' > /etc/udev/rules.d/99-input.rules
     fi
-    # remove old 99-evdev.rules
-    rm -f /etc/udev/rules.d/99-evdev.rules
-}
-
-## @fn setBackend()
-## @param emulator.cfg key to configure backend for
-## @param backend name of the backend to set
-## @param force set to 1 to force the change
-## @brief Set a backend rendering driver for a module
-## @details Set a backend rendering driver for a module - can be currently default, dispmanx or x11.
-## This function will only set a backend if
-##   - It's not already configured, or
-##   - The 3rd parameter (force) is set to 1
-## The emulator.cfg key is usually the module_id but some modules add multiple emulator.cfg entries
-## which are all handled separately. A module can use a _backend_set_MODULE function hook which is called
-## from the backends module to handle calling setBackend for additional emulator.cfg entries.
-## See "fuse" scriptmodule for an example.
-function setBackend() {
-    local config="$configdir/all/backends.cfg"
-    local id="$1"
-    local mode="$2"
-    local force="$3"
-    iniConfig "=" "\"" "$config"
-    iniGet "$id"
-    if [[ "$force" -eq 1 || -z "$ini_value" ]]; then
-        iniSet "$id" "$mode"
-        chown "$__user":"$__group" "$config"
-    fi
-}
-
-## @fn getBackend()
-## @param emulator.cfg key to get backend for
-## @brief Get a backend rendering driver for a module
-## @details Get a backend rendering driver for a module
-## The function echos the result so the value can be captured using var=$(getBackend "$module_id")
-function getBackend() {
-    local config="$configdir/all/backends.cfg"
-    local id="$1"
-    iniConfig " = " '"' "$config"
-    iniGet "$id"
-    if [[ -n "$ini_value" ]]; then
-        # translate old value of 1 as dispmanx for backward compatibility
-        [[ "$ini_value" == "1" ]] && ini_value="dispmanx"
-     else
-        ini_value="default"
-     fi
-     echo "$ini_value"
-}
-
-## @fn setDispmanx()
-## @param module_id name of module to add dispmanx flag for
-## @param status initial status of flag (0 or 1)
-## @brief Sets a dispmanx flag for a module. This function is deprecated.
-## @details Set a dispmanx flag for a module as to whether it should use the
-## sdl1 dispmanx backend by default or not (0 for framebuffer, 1 for dispmanx).
-## This function is deprecated and instead setBackend should be used.
-function setDispmanx() {
-    isPlatform "dispmanx" || return
-    setBackend "$1" "dispmanx"
 }
 
 ## @fn iniFileEditor()
@@ -996,22 +800,6 @@ function setESSystem() {
     for function in $(compgen -A function _add_system_); do
         "$function" "$@"
     done
-}
-
-## @fn ensureSystemretroconfig()
-## @param system system to create retroarch.cfg for
-## @brief Deprecated - use defaultRAConfig
-## @details Creates a default retroarch.cfg for specified system in `$configdir/$system/retroarch.cfg`.
-function ensureSystemretroconfig() {
-    # don't do any config work on module removal
-    [[ "$md_mode" == "remove" ]] && return
-
-    # reset "$md_conf_root" to "$configdir" as defaultRAConfig handles this whereas ensureSystemretroconfig
-    # expects system to include any subdirectory in the first parameter such as "ports/$system".
-    local save_conf_root="$md_conf_root"
-    md_conf_root="$configdir"
-    defaultRAConfig "$1"
-    md_conf_root="$save_conf_root"
 }
 
 ## @fn defaultRAConfig()
@@ -1300,31 +1088,6 @@ function downloadAndExtract() {
     return $ret
 }
 
-## @fn ensureFBMode()
-## @param res_x width of mode
-## @param res_y height of mode
-## @brief Add a framebuffer mode to /etc/fb.modes
-## @details Useful for adding specific resolutions used by emulators so SDL1 can
-## use them and utilise the RPI hardware scaling. Without for example a 320x240
-## mode in fb.modes many of the emulators that output to the framebuffer and
-## were not set to use the dispmanx SDL1 backend would just show in a small
-## area of the screen.
-function ensureFBMode() {
-    [[ ! -f /etc/fb.modes ]] && return
-    local res_x="$1"
-    local res_y="$2"
-    local res="${res_x}x${res_y}"
-    sed -i --follow-symlinks "/$res mode/,/endmode/d" /etc/fb.modes
-
-    cat >> /etc/fb.modes <<_EOF_
-# added by RetroPie-Setup - $res mode for emulators
-mode "$res"
-    geometry $res_x $res_y $res_x $res_y 16
-    timings 0 0 0 0 0 0 0
-endmode
-_EOF_
-}
-
 ## @fn joy2keyStart()
 ## @param left mapping for left
 ## @param right mapping for right
@@ -1598,26 +1361,6 @@ function delEmulator() {
 
 }
 
-## @fn patchVendorGraphics()
-## @param filename file to patch
-## @details replace declared dependencies of old vendor graphics libraries with new names
-## Temporary compatibility workaround for legacy software to work on new Raspberry Pi firmwares.
-function patchVendorGraphics() {
-    local filename="$1"
-
-    # patchelf is not available on Raspbian Jessie
-    [[ "$__os_debian_ver" -lt 9 ]] && return
-
-    getDepends patchelf
-    printMsgs "console" "Applying vendor graphics patch: $filename"
-    patchelf --replace-needed libEGL.so libbrcmEGL.so \
-             --replace-needed libGLES_CM.so libbrcmGLESv2.so \
-             --replace-needed libGLESv1_CM.so libbrcmGLESv2.so \
-             --replace-needed libGLESv2.so libbrcmGLESv2.so \
-             --replace-needed libOpenVG.so libbrcmOpenVG.so \
-             --replace-needed libWFC.so libbrcmWFC.so "$filename"
-}
-
 ## @fn dkmsManager()
 ## @param mode dkms operation type
 ## @module_name name of dkms module
@@ -1749,4 +1492,38 @@ function signFile() {
         return 1
     fi
     return 0
+}
+
+
+## @fn changeFileCase()
+## @param directory path to files to be renamed
+## @brief changes filename case from uppercase to lowercase
+## @details passes a list of files to 'perl-rename', case is then changed from uppercase to lowercase using regex
+function changeFileCase() {
+    local dir="${1}"
+
+    pushd "${dir}" || return
+    find . -depth -name "*" -execdir perl-rename 'y/A-Z/a-z/' '[^.-]' '{}' \;
+    popd || return
+}
+
+## @fn pacmanPKGBuild()
+## @param package(s) to build & install
+## @brief build & install packages from PKGBUILD files
+function pacmanPKGBuild() {
+    local builddir="/tmp/pkgs"
+    local pkg
+
+    for pkg in "${@}"; do
+        su "${__user}" --session-command 'cd '"${scriptdir}/packages/${pkg}"' && \
+            if [[ ! -d '"${builddir}/${pkg}"' ]]; then
+                mkdir -p '"${builddir}/${pkg}"'
+            fi
+            BUILDDIR='"${builddir}/${pkg}"' \
+            PKGDEST='"${builddir}/${pkg}"' \
+            SRCDEST='"${builddir}/${pkg}"' \
+            SRCPKGDEST='"${builddir}/${pkg}"' \
+            PACKAGER="archrgs.project <archrgs.project@gmail.com>" \
+            makepkg -csi --noconfirm'
+    done
 }

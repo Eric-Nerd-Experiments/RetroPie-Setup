@@ -18,15 +18,15 @@ rp_module_flags=""
 
 function _update_hook_frotz() {
     # to show as installed in retropie-setup 4.x
-    hasPackage frotz && mkdir -p "$md_inst"
+    hasPackage frotz-sdl && mkdir -p "$md_inst"
 }
 
 function install_bin_frotz() {
-    aptInstall frotz
+    pacmanInstall frotz-sdl
 }
 
 function remove_frotz() {
-    aptRemove frotz
+    pacmanRemove frotz-sdl
 }
 
 function game_data_frotz() {
@@ -49,7 +49,7 @@ function configure_frotz() {
     mkRomDir "zmachine"
 
     # CON: to stop runcommand from redirecting stdout to log
-    addEmulator 1 "$md_id" "zmachine" "CON:pushd $romdir/zmachine; frotz %ROM%; popd"
+    addEmulator 1 "$md_id" "zmachine" "CON:pushd $romdir/zmachine; sfrotz -F %ROM%; popd"
     addSystem "zmachine"
 
     [[ "$md_mode" == "install" ]] && game_data_frotz

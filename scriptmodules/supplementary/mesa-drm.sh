@@ -16,11 +16,11 @@ rp_module_repo="git https://github.com/RetroPie/mesa-drm runcommand_debug"
 rp_module_section="depends"
 rp_module_flags=""
 
-function depends_mesa-drm() {
-    local depends=(meson ninja-build libgbm-dev libdrm-dev libpciaccess-dev)
+#function depends_mesa-drm() {
+ #   local depends=(meson ninja-build libgbm-dev libdrm-dev libpciaccess-dev)
 
-    getDepends "${depends[@]}"
-}
+ #   getDepends "${depends[@]}"
+#}
 
 function sources_mesa-drm() {
     gitPullOrClone

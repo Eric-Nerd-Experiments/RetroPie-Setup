@@ -16,11 +16,6 @@ rp_module_licence="GPL2 https://raw.githubusercontent.com/libretro/beetle-wswan-
 rp_module_repo="git https://github.com/libretro/beetle-wswan-libretro.git master"
 rp_module_section="opt"
 
-function _update_hook_lr-beetle-wswan() {
-    # move from old location and update emulators.cfg
-    renameModule "lr-mednafen-wswan" "lr-beetle-wswan"
-}
-
 function sources_lr-beetle-wswan() {
     gitPullOrClone
 }

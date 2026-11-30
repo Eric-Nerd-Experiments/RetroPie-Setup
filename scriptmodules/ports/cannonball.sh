@@ -1,76 +1,83 @@
 #!/usr/bin/env bash
 
-# This file is part of The RetroPie Project
+# This file is part of the ArchyPie project.
 #
-# The RetroPie Project is the legal property of its developers, whose names are
-# too numerous to list here. Please refer to the COPYRIGHT.md file distributed with this source.
-#
-# See the LICENSE.md file at the top-level directory of this distribution and
-# at https://raw.githubusercontent.com/RetroPie/RetroPie-Setup/master/LICENSE.md
-#
+# Please see the LICENSE file at the top-level directory of this distribution.
 
 rp_module_id="cannonball"
-rp_module_desc="Cannonball - An Enhanced OutRun Engine"
-rp_module_help="You need to unzip your OutRun set B from latest MAME (outrun.zip) to $romdir/ports/cannonball. They should match the file names listed in the roms.txt file found in the roms folder. You will also need to rename the epr-10381a.132 file to epr-10381b.132 before it will work."
+rp_module_desc="Cannonball: An Enhanced OutRun Engine"
+rp_module_help="Unzip OutRun Revision B ROM Set From MAME (outrun.zip) To: ${romdir}/ports/cannonballn/Rename ROM 'epr-10381a.132' To 'epr-10381b.132'"
 rp_module_licence="NONCOM https://raw.githubusercontent.com/djyt/cannonball/master/docs/license.txt"
-rp_module_repo="git https://github.com/djyt/cannonball.git master 2b3839dd34c1b4263ec5006fdeeb1ae2689cd401"
+rp_module_repo="git https://github.com/djyt/cannonball master"
 rp_module_section="opt"
 
 function depends_cannonball() {
-    local depends=(cmake libsdl2-dev libboost-dev)
-    isPlatform "dispmanx" && depends+=(libraspberrypi-dev)
-    isPlatform "mesa" && depends+=(libgles2-mesa-dev)
+    local depends=(
+        'boost'
+        'clang'
+        'cmake'
+        'lld'
+        'ninja'
+        'sdl2'
+    )
     getDepends "${depends[@]}"
 }
 
 function sources_cannonball() {
     gitPullOrClone
-    sed -i "s/-march=armv6 -mfpu=vfp -mfloat-abi=hard//" "$md_build/cmake/sdl2_rpi.cmake" "$md_build/cmake/sdl2gles_rpi.cmake"
+
+    # Set Default Config Path(s)
+    sed -e "s|<rompath>roms/</rompath>|<rompath>${romdir}/ports/${md_id}/</rompath>|g" -i "${md_build}/res/config.xml"
+    sed -e "s|<savepath>./</savepath>|<savepath>${romdir}/ports/${md_id}/hiscores/</savepath>|g" -i "${md_build}/res/config.xml"
+
+    # Set Fullscreen By Default
+    sed -e "s|<mode>0</mode>|<mode>1</mode>|g" -i "${md_build}/res/config.xml"
 }
 
 function build_cannonball() {
     local target
-    mkdir build
-    cd build
-    if isPlatform "videocore"; then
-        target="sdl2gles_rpi"
-    elif isPlatform "gles"; then
-        target="sdl2gles"
+    if isPlatform "rpi4"; then
+        target="pi4-opengles.cmake"
     else
-        target="sdl2gl"
+        target="linux.cmake"
     fi
-    cmake -G "Unix Makefiles" -DTARGET=$target ../cmake/
-    make clean
-    make
-    md_ret_require="$md_build/build/cannonball"
+
+    cmake . \
+        -B"build" \
+        -G"Ninja" \
+        -S"cmake" \
+        -DCMAKE_BUILD_RPATH_USE_ORIGIN="ON" \
+        -DCMAKE_BUILD_TYPE="Release" \
+        -DCMAKE_INSTALL_PREFIX="${md_inst}" \
+        -DCMAKE_C_COMPILER="clang" \
+        -DCMAKE_CXX_COMPILER="clang++" \
+        -DCMAKE_EXE_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -DCMAKE_MODULE_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -DCMAKE_SHARED_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -DTARGET="${target}" \
+        -Wno-dev
+    ninja -C build clean
+    ninja -C build
+    md_ret_require="${md_build}/build/${md_id}"
 }
 
 function install_cannonball() {
     md_ret_files=(
         'build/cannonball'
-        'roms/roms.txt'
+        'build/config.xml'
+        'build/res'
     )
-
-    mkdir -p "$md_inst/res"
-    cp -v res/*.bin "$md_inst/res/"
-    cp -v res/config_sdl2.xml "$md_inst/config.xml.def"
 }
 
 function configure_cannonball() {
-    addPort "$md_id" "cannonball" "Cannonball - OutRun Engine" "pushd $md_inst; $md_inst/cannonball; popd"
+    moveConfigDir "${arpdir}/${md_id}" "${md_conf_root}/${md_id}/"
 
-    mkRomDir "ports/$md_id"
+    if [[ "${md_mode}" == "install" ]]; then
+        mkRomDir "ports/${md_id}"
+        mkRomDir "ports/${md_id}/hiscores"
 
-    moveConfigFile "config.xml" "$md_conf_root/$md_id/config.xml"
-    moveConfigFile "hiscores.xml" "$md_conf_root/$md_id/hiscores.xml"
+        copyDefaultConfig "${md_inst}/config.xml" "${md_conf_root}/${md_id}/config.xml"
+    fi
 
-    [[ "$md_mode" == "remove" ]] && return
-
-    copyDefaultConfig "$md_inst/config.xml.def" "$md_conf_root/$md_id/config.xml"
-
-    cp -v roms.txt "$romdir/ports/$md_id/"
-
-    chown -R "$__user":"$__group" "$romdir/ports/$md_id" "$md_conf_root/$md_id"
-
-    ln -snf "$romdir/ports/$md_id" "$md_inst/roms"
+    addPort "${md_id}" "${md_id}" "Cannonball: OutRun Engine" "pushd ${md_inst}; ${md_inst}/${md_id} -cfgfile ${arpdir}/${md_id}/config.xml; popd"
 }

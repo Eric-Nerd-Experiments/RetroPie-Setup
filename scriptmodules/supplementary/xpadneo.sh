@@ -19,14 +19,17 @@ rp_module_flags="nobin"
 function _version_xpadneo() {
     local build_version=v0.10.2
 
-    # buster and eariler get the v0.9.x version, due to v0.10 needing a newer Linux kernel
-    [[ "$__os_debian_ver" -lt 11 ]] && build_version=v0.9.8
-
     echo "$build_version"
 }
 
 function depends_xpadneo() {
-    local depends=(dkms rsync LINUX-HEADERS)
+    local depends=(
+        'bluez-utils'
+        'bluez'
+        'dkms'
+        'linux-headers'
+        'rsync'
+    )
     getDepends "${depends[@]}"
 }
 

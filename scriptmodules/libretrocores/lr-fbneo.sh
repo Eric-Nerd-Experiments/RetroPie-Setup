@@ -14,13 +14,8 @@ rp_module_desc="Arcade emu - FinalBurn Neo (latest version) port for libretro"
 rp_module_help="Previously called lr-fba-next and fbalpha\n\ROM Extension: .zip\n\nCopy your FBA roms to\n$romdir/fba or\n$romdir/neogeo or\n$romdir/arcade\n\nFor NeoGeo games the neogeo.zip BIOS is required and must be placed in the same directory as your FBA roms."
 rp_module_licence="NONCOM https://raw.githubusercontent.com/libretro/FBNeo/master/src/license.txt"
 rp_module_repo="git https://github.com/libretro/FBNeo.git master"
-rp_module_section="main armv6=opt"
+rp_module_section="main"
 
-function _update_hook_lr-fbneo() {
-    # move from old location and update emulators.cfg
-    renameModule "lr-fba-next" "lr-fbalpha"
-    renameModule "lr-fbalpha" "lr-fbneo"
-}
 
 function sources_lr-fbneo() {
     gitPullOrClone
@@ -29,8 +24,6 @@ function sources_lr-fbneo() {
 function build_lr-fbneo() {
     cd src/burner/libretro
     local params=()
-    isPlatform "arm" && params+=(USE_CYCLONE=1)
-    isPlatform "neon" && params+=(HAVE_NEON=1)
     isPlatform "x86" && isPlatform "64bit" && params+=(USE_X64_DRC=1)
     make clean
     make "${params[@]}"

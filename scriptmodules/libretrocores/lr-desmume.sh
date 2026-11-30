@@ -16,15 +16,12 @@ rp_module_licence="GPL2 https://raw.githubusercontent.com/libretro/desmume/maste
 rp_module_repo="git https://github.com/libretro/desmume.git master"
 rp_module_section="exp"
 
-function _params_lr-desmume() {
-    local params=()
-    isPlatform "arm" && params+=("platform=unixarmvhardfloat")
-    isPlatform "aarch64" && params+=("DESMUME_JIT=0")
-    echo "${params[@]}"
-}
-
 function depends_lr-desmume() {
-    getDepends libpcap-dev libgl1-mesa-dev
+    local depends=(
+        'libpcap'
+        'mesa'
+    )
+    getDepends "${depends[@]}"
 }
 
 function sources_lr-desmume() {
@@ -34,7 +31,7 @@ function sources_lr-desmume() {
 function build_lr-desmume() {
     cd desmume/src/frontend/libretro
     make clean
-    make $(_params_lr-desmume)
+    make
     md_ret_require="$md_build/desmume/src/frontend/libretro/desmume_libretro.so"
 }
 

@@ -12,7 +12,7 @@
 rp_module_id="emulationstation"
 rp_module_desc="EmulationStation - Frontend used by RetroPie for launching emulators"
 rp_module_licence="MIT https://raw.githubusercontent.com/RetroPie/EmulationStation/master/LICENSE.md"
-rp_module_repo="git https://github.com/RetroPie/EmulationStation :_get_branch_emulationstation"
+rp_module_repo="git https://github.com/RetroPie/EmulationStation stable"
 rp_module_section="core"
 rp_module_flags="frontend"
 
@@ -128,88 +128,57 @@ function _add_rom_emulationstation() {
     chown "$__user":"$__group" "$config"
 }
 
-function depends_emulationstation() {
-    local depends=(
-        libfreeimage-dev libfreetype6-dev
-        libcurl4-openssl-dev libasound2-dev cmake libsdl2-dev libsm-dev
-        libvlc-dev libvlccore-dev python3-sdl2 vlc
-    )
+#function depends_emulationstation() {
+#    local depends=(
+#    )
 
-    [[ "$__os_debian_ver" -gt 8 ]] && depends+=(rapidjson-dev)
-    isPlatform "x11" && depends+=(gnome-terminal mesa-utils)
-    if isPlatform "dispmanx" && ! isPlatform "osmc"; then
-        depends+=(omxplayer)
-    fi
-    getDepends "${depends[@]}"
-}
 
-function _get_branch_emulationstation() {
-    if [[ -z "$branch" ]]; then
-        if [[ "$__os_debian_ver" -gt 8 ]]; then
-            branch="stable"
-        else
-            branch="v2.7.6"
-        fi
-    fi
-    echo "$branch"
-}
+#    getDepends "${depends[@]}"
+#}
+
+
+#}
 
 function sources_emulationstation() {
     gitPullOrClone
+    # Set Build Directory
+    sed -e "s|set(dir \${CMAKE_CURRENT_SOURCE_DIR})|set(dir ${md_build}/build)|g" -i "${md_build}/CMakeLists.txt"
 }
 
 function build_emulationstation() {
-    local params=(-DFREETYPE_INCLUDE_DIRS=/usr/include/freetype2/)
-    if isPlatform "rpi"; then
-        params+=(-DRPI=On)
-        # use OpenGL on RPI/KMS for now
-        isPlatform "mesa" && params+=("-DGL=On" "-DUSE_GL21=On")
-        # force GLESv1 on videocore due to performance issue with GLESv2
-        isPlatform "videocore" && params+=(-DUSE_GLES1=On)
-    elif isPlatform "x11"; then
-        if isPlatform "gles"; then
-            params+=(-DGLES=On)
-            local gles_ver=$(sudo -u $__user glxinfo -B | grep -oP 'Max GLES[23] profile version:\s\K.*')
-            compareVersions $gles_ver lt 2.0  && params+=(-DUSE_GLES1=On)
-        else
-            params+=(-DGL=On)
-            # mesa specific check of OpenGL version
-            local gl_ver=$(sudo -u $__user glxinfo -B | grep -oP 'Max compat profile version:\s\K.*')
-            # generic fallback check of OpenGL version
-            [[ -z "$gl_ver" ]] && gl_ver=$(sudo -u $__user glxinfo -B | grep -oP "OpenGL version string: \K[^ ]+")
-            compareVersions $gl_ver gt 2.0 && params+=(-DUSE_GL21=On)
-        fi
-    elif isPlatform "gles"; then
-        params+=(-DGLES=On)
-    elif isPlatform "gl"; then
-        params+=(-DGL=On)
-    fi
-    if isPlatform "dispmanx"; then
-        params+=(-DOMX=On)
-    fi
+    local params=(-DFREETYPE_INCLUDE_DIRS=/usr/include/freetype2/ -DGL=On -DUSE_GL21=On)
+ 
 
     rpSwap on 1000
-    cmake . "${params[@]}"
-    make clean
-    make VERBOSE=1
+        cmake . \
+        -B"build" \
+        -G"Ninja" \
+        -DCMAKE_BUILD_RPATH_USE_ORIGIN="ON" \
+        -DCMAKE_BUILD_TYPE="Release" \
+        -DCMAKE_INSTALL_PREFIX="${md_inst}" \
+        -DCMAKE_C_COMPILER="clang" \
+        -DCMAKE_CXX_COMPILER="clang++" \
+        -DCMAKE_EXE_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -DCMAKE_MODULE_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        -DCMAKE_SHARED_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+        "${params[@]}" \
+        -Wno-dev
+    ninja -C build clean
+    ninja -C build
     rpSwap off
     md_ret_require="$md_build/emulationstation"
 }
 
 function install_emulationstation() {
     md_ret_files=(
+    	'build/emulationstation'
         'CREDITS.md'
-        'emulationstation'
         'emulationstation.sh'
         'GAMELISTS.md'
         'README.md'
+        'resources'
         'THEMES.md'
     )
-
-    # This folder is present only from 2.8.x, don't include it for older releases
-    if [[ "$__os_debian_ver" -gt 8 ]]; then
-        md_ret_files+=('resources')
-    fi
 }
 
 function init_input_emulationstation() {

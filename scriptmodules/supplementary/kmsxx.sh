@@ -17,7 +17,7 @@ rp_module_section="depends"
 rp_module_flags=""
 
 function depends_kmsxx() {
-    getDepends meson ninja-build libdrm-dev libfmt-dev pkg-config
+    getDepends meson ninja libdrm fmt pkgconf libevdev
 }
 
 function sources_kmsxx() {
@@ -27,6 +27,7 @@ function sources_kmsxx() {
 function build_kmsxx() {
     rm -fr build
     meson setup --prefix="$md_inst" -Dbuildtype=release -Ddefault_library=static -Domap=disabled -Dpykms=disabled -Dkmscube=false build
+	ninja -C build clean
     ninja -C build
 
     md_ret_require="$md_build/build/utils/kmsprint-rp"

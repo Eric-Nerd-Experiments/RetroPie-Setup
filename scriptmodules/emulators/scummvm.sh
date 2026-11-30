@@ -13,24 +13,33 @@ rp_module_id="scummvm"
 rp_module_desc="ScummVM"
 rp_module_help="Copy your ScummVM games to $romdir/scummvm"
 rp_module_licence="GPL3 https://raw.githubusercontent.com/scummvm/scummvm/master/COPYING"
-rp_module_repo="git https://github.com/scummvm/scummvm.git v2026.4.0"
+rp_module_repo="git https://github.com/scummvm/scummvm.git"
 rp_module_section="opt"
 rp_module_flags="sdl2"
 
 function depends_scummvm() {
     local depends=(
-        liba52-0.7.4-dev libmpeg2-4-dev libogg-dev libvorbis-dev libenet-dev libflac-dev libgif-dev libmad0-dev libpng-dev
-        libtheora-dev libfaad-dev libfluidsynth-dev libfreetype6-dev zlib1g-dev
-        libjpeg-dev libasound2-dev libcurl4-openssl-dev libmikmod-dev libvpx-dev
+        'a52dec'
+        'curl'
+        'faad2'
+        'flac'
+        'fluidsynth'
+        'freetype2'
+        'fribidi'
+        'libjpeg-turbo'
+        'libmad'
+        'libmikmod'
+        'libmpeg2'
+        'libogg'
+        'libpng'
+        'libspeechd'
+        'libtheora'
+        'libvorbis'
+        'libvpx'
+        'sdl2_net'
+        'sdl2'
+        'zlib'
     )
-    if isPlatform "vero4k"; then
-        depends+=(vero3-userland-dev-osmc)
-    fi
-    if [[ "$md_id" == "scummvm-sdl1" ]]; then
-        depends+=(libsdl1.2-dev)
-    else
-        depends+=(libsdl2-dev)
-    fi
     getDepends "${depends[@]}"
 }
 
@@ -41,18 +50,15 @@ function sources_scummvm() {
 function build_scummvm() {
     rpSwap on 750
     local params=(
-        --prefix="$md_inst"
-        --enable-release --enable-vkeybd
-        --disable-debug --disable-eventrecorder --disable-sonivox
-        --disable-updates --disable-discord --disable-imgui --disable-gtk
+        --disable-debug
+        --disable-eventrecorder
+        --enable-all-engines
+        --enable-release
+        --enable-vkeybd
+        --prefix="${md_inst}"
     )
-    isPlatform "rpi" && [[ "$md_id" == "scummvm-sdl1" ]] && params+=(--opengl-mode=none)
 
-    if [[ "$md_id" == "scummvm-sdl1" ]]; then
-        SDL_CONFIG=sdl-config ./configure "${params[@]}"
-    else
-        ./configure "${params[@]}"
-    fi
+    ./configure "${params[@]}"
     make clean
     make
     strip "$md_build/scummvm"
@@ -77,7 +83,6 @@ function configure_scummvm() {
     # Create startup script
     rm -f "$romdir/scummvm/+Launch GUI.sh"
     local name="ScummVM"
-    [[ "$md_id" == "scummvm-sdl1" ]] && name="ScummVM-SDL1"
     cat > "$romdir/scummvm/+Start $name.sh" << _EOF_
 #!/bin/bash
 game="\$1"
